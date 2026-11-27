@@ -4930,3 +4930,5 @@ html,body{overflow-x:hidden;max-width:100%}
 .sv-settings-shortcut:hover { background: #EFF6FF !important; border-color: #BFDBFE !important; color: #1D4ED8 !important; }
 /* SecHead border in dark mode */
 .sv-dark .sv-sechead-border { border-bottom-color: rgba(255,255,255,.08) !important; }
+/* Paid client row highlight - td level to override table cell cascade */
+.sv-clp-paid-row td { background: linear-gradient(90deg,#F0FDF4,#DCFCE7) !important; }

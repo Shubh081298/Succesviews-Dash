@@ -878,7 +878,7 @@ export function ClientHub({ client, emp, actorId, onClose, toast, updatePipeline
           )}
 
           {extraFooter && (
-            <div className="sv-flex sv-justify-between sv-items-center" style={{ marginTop: 18, borderTop: "1px solid #F1F5F9", paddingTop: 14 }}>
+            <div className="sv-flex sv-justify-between sv-items-center" style={{ marginTop: 18, borderTop: "1px solid #E2E8F0", paddingTop: 14, paddingBottom: 6, position: "sticky", bottom: 0, background: "#F8FAFC", zIndex: 2 }}>
               <span className="sv-text-muted" style={{ fontSize: 11.5 }}>Admin action</span>
               {extraFooter}
             </div>

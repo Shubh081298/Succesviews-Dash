@@ -399,7 +399,7 @@ export function OverviewTab({ empStats, ovFiltered, employees = [], ovFrom = "",
                         <div key={c.id} className="sv-rev-row">
                           <span className="sv-text-navy sv-font-700" style={{ fontSize: 12.5 }}>{c.clientName}</span>
                           <span className="sv-text-muted" style={{ fontSize: 11.5 }}>{c.lostReason || c.domainName || "—"}</span>
-                          <button className="sv-btn sv-btn--sm sv-btn--outline" style={{ marginLeft: "auto" }} onClick={() => setClpDetail(c)}>View / Restore</button>
+                          <button className="sv-btn sv-btn--sm sv-btn--outline" style={{ marginLeft: "auto" }} onClick={() => setClpDetail(c.id)}>View / Restore</button>
                         </div>
                       ))}
                     </div>
@@ -469,7 +469,7 @@ export function OverviewTab({ empStats, ovFiltered, employees = [], ovFrom = "",
                             const pcol = c.paymentStatus === "Paid" ? "#16A34A" : c.paymentStatus === "Pending" ? "#D97706" : "#94A3B8";
                             const amt = (a, cur) => (a === "" || a == null ? "—" : `${Number(a).toLocaleString()} ${cur || ""}`.trim());
                             return (
-                              <tr key={c.id} onClick={() => setClpDetail(c.id)} className={c.paymentStatus === "Paid" ? "sv-clp-paid-row" : ""} style={{ cursor: "pointer" }}>
+                              <tr key={c.id} onClick={() => { setClpDetail(c.id); setClpOpen(false); }} className={c.paymentStatus === "Paid" ? "sv-clp-paid-row" : ""} style={{ cursor: "pointer" }}>
                                 <td><span className="sv-clp-code">{codeOf(c.id)}</span></td>
                                 <td className="sv-text-navy sv-font-700" style={{ fontSize: 13 }}>{c.clientName}</td>
                                 <td className="sv-text-muted" style={{ fontSize: 12.5 }}>{c.projectName || "—"}</td>

@@ -14,26 +14,29 @@ const EMP_TYPES = ["Full-Time", "Freelancer", "Part-Time", "Intern", "Contractor
 
 function genId() { return "EMP" + Date.now().toString(36).toUpperCase(); }
 
-const EMPTY = { name: "", gender: "", department: "", employmentType: "Full-Time", code: "", email: "", password: "1234" };
+const EMPTY = { name: "", gender: "", department: "", employmentType: "Full-Time", personalEmail: "", email: "", password: "1234" };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AddEmployeeModal({ onClose, onAdded }) {
-  const { addEmployee, showToast } = useAppData();
+  const { addEmployee, showToast, employees = [] } = useAppData();
   const [form, setForm] = useState({ ...EMPTY });
   const [step, setStep] = useState("form");
   const [saving, setSaving] = useState(false);
 
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
-  const requiredOk = form.name.trim() && form.gender && form.department;
+  const pEmail = form.personalEmail.trim();
+  const dupEmail = pEmail && employees.some((e) => [e.personalEmail, e.email].some((x) => x && x.toLowerCase() === pEmail.toLowerCase()));
+  const requiredOk = form.name.trim() && form.gender && form.department && EMAIL_RE.test(pEmail) && !dupEmail && form.password;
 
   const handleSave = async () => {
     setSaving(true);
     const id = genId();
-    const ok = await addEmployee({ ...form, id, teamLead: "", photo: "" });
+    const ok = await addEmployee({ ...form, personalEmail: pEmail, email: form.email.trim(), code: id, id, teamLead: "", photo: "" });
     setSaving(false);
-    if (ok) { showToast(`${form.name} added. Login ID: ${form.email || form.code || id} · Password: ${form.password || "1234"}`, "success"); onAdded?.(); onClose(); }
+    if (ok) { showToast(`${form.name} added. Login: ${pEmail} · Password: ${form.password || "1234"}`, "success"); onAdded?.(); onClose(); }
   };
 
-  const downloadPDF = () => generateEmployeeProfilePDF({ ...form, id: form.code || "DRAFT" });
+  const downloadPDF = () => generateEmployeeProfilePDF({ ...form, id: "DRAFT" });
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(15,23,42,.55)", backdropFilter: "blur(4px)" }}>
@@ -56,7 +59,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 8 }}>
               <AlertCircle size={14} color="#2563EB" />
-              <span style={{ fontSize: 12, color: "#1D4ED8" }}>Fields marked <strong>*</strong> are required. Employee fills personal / bank details after login.</span>
+              <span style={{ fontSize: 12, color: "#1D4ED8" }}>Fields marked <strong>*</strong> are required. The <strong>Personal Email + Password</strong> below become the employee's login. They fill the rest of their profile after logging in.</span>
             </div>
 
             {/* Identity */}
@@ -72,9 +75,10 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
               <div style={G2}>
                 <Field label="Designation *" value={form.department} onChange={(v) => set("department", v)} type="select" options={DEPARTMENTS} />
                 <Field label="Employment Type" value={form.employmentType} onChange={(v) => set("employmentType", v)} type="select" options={EMP_TYPES} />
-                <Field label="Employee Code" value={form.code} onChange={(v) => set("code", v)} placeholder="e.g. EMP001" />
-                <Field label="Work Email" value={form.email} onChange={(v) => set("email", v)} placeholder="work@company.com" />
-                <Field label="Default Password" value={form.password} onChange={(v) => set("password", v)} placeholder="1234" hint="Employee should change after first login" style={{ gridColumn: "1 / -1" }} />
+                <Field label="Personal Email *" type="email" value={form.personalEmail} onChange={(v) => set("personalEmail", v)} placeholder="name@gmail.com" hint="employee's login ID" style={{ gridColumn: "1 / -1" }} />
+                {dupEmail && <div style={{ gridColumn: "1 / -1", fontSize: 11.5, color: "#DC2626" }}>This email is already used by another employee.</div>}
+                <Field label="Work Email" value={form.email} onChange={(v) => set("email", v)} placeholder="work@company.com (optional)" style={{ gridColumn: "1 / -1" }} />
+                <Field label="Default Password *" value={form.password} onChange={(v) => set("password", v)} placeholder="1234" hint="login password · employee should change after first login" style={{ gridColumn: "1 / -1" }} />
               </div>
             </SBlock>
 
@@ -89,7 +93,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
               <p style={{ margin: "5px 0 0", fontSize: 13, color: "#64748B" }}>Review before saving.</p>
             </div>
             <div style={{ width: "100%", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
-              {[["Full Name", form.name], ["Gender", form.gender], ["Designation", form.department], ["Employment Type", form.employmentType], ["Employee Code", form.code || "—"], ["Work Email", form.email || "—"]].map(([k, v]) => (
+              {[["Full Name", form.name], ["Gender", form.gender], ["Designation", form.department], ["Employment Type", form.employmentType], ["Login Email", pEmail], ["Work Email", form.email || "—"], ["Password", form.password]].map(([k, v]) => (
                 <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span style={{ color: "#64748B" }}>{k}</span>
                   <span style={{ color: "#0F172A", fontWeight: 600 }}>{v}</span>

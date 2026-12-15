@@ -81,10 +81,12 @@ export default function EmployeePortal() {
     const idLc = email.toLowerCase();
     let found = employees.find((e) =>
       (e.email || "").toLowerCase() === idLc ||
+      (e.personalEmail || "").toLowerCase() === idLc ||
       String(e.id || "").toLowerCase() === idLc ||
       (e.code && String(e.code).toLowerCase() === idLc));
     let lookupId = "";
     const safeId = email.replace(/[^A-Za-z0-9-]/g, "");
+    const safeMail = email.replace(/[^A-Za-z0-9@._+-]/g, "");
     if (!found && !email.includes("@") && safeId) {
       try {
         const { data: byId } = await supabase.from("employees").select("id, email")
@@ -95,7 +97,7 @@ export default function EmployeePortal() {
 
     let auth = { success: false };
     // Supabase Auth only exists for employees that have an email.
-    const authEmail = email.includes("@") ? email : (found && found.email) || "";
+    const authEmail = email.includes("@") ? email : (found && (found.personalEmail || found.email)) || "";
     if (authEmail) { try { auth = await employeeSignIn(authEmail, loginPwd); } catch (e) { auth = { success: false }; } }
 
     if (!auth || !auth.success) {
@@ -105,7 +107,7 @@ export default function EmployeePortal() {
           ? await supabase.from("employees").select("id, password_hash").eq("id", found.id).maybeSingle()
           : lookupId
             ? await supabase.from("employees").select("id, password_hash").eq("id", lookupId).maybeSingle()
-            : await supabase.from("employees").select("id, password_hash").ilike("email", email).maybeSingle();
+            : await supabase.from("employees").select("id, password_hash").or(`email.ilike.${safeMail},personal_email.ilike.${safeMail}`).limit(1).maybeSingle();
         if (row?.password_hash && await verifyPassword(loginPwd, row.password_hash)) {
           auth = { success: true, user: null };
         }
@@ -116,7 +118,7 @@ export default function EmployeePortal() {
       try {
         const { data } = await supabase.from("employees")
           .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
-          [lookupId ? "eq" : "ilike"](lookupId ? "id" : "email", lookupId || email).maybeSingle();
+          .or(lookupId ? `id.eq.${lookupId}` : `email.ilike.${safeMail},personal_email.ilike.${safeMail}`).limit(1).maybeSingle();
         if (data) found = {
           id: data.id, name: data.name, department: data.department, code: data.code, photo: data.photo || "",
           teamLead: data.team_lead || "", email: data.email || "",

@@ -827,9 +827,10 @@ export function AppDataProvider({ children }) {
     if (!error && data) {
       setEmployees((prev) => [...prev, normalizeEmployee(data)]);
       logAudit("employee.create", "employee", emp.id, { name: emp.name, department: emp.department });
-      if (emp.email) {
+      const loginEmail = emp.personalEmail || emp.email;
+      if (loginEmail) {
         try {
-          await supabase.rpc("upsert_auth_user", { p_email: emp.email, p_password: plain, p_employee_id: emp.id });
+          await supabase.rpc("upsert_auth_user", { p_email: loginEmail, p_password: plain, p_employee_id: emp.id });
         } catch (e) { console.warn("Auth user creation skipped:", e.message); }
       }
       return true;

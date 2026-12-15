@@ -227,8 +227,9 @@ export function OverviewTab({ empStats, ovFiltered, employees = [], ovFrom = "",
         const rank = (c) => (isDue(c) ? 0 : isOver(c) ? 1 : 2);
         const recent = [...live].sort((a, b) => {
           const aPaid = a.paymentStatus === "Paid"; const bPaid = b.paymentStatus === "Paid";
-          if (aPaid && !bPaid) return -1; if (!aPaid && bPaid) return 1;
-          return (rank(a) - rank(b)) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+          if (aPaid && !bPaid) return 1; if (!aPaid && bPaid) return -1;   // Paid clients go to the bottom
+          if (aPaid && bPaid) return String(b.paymentDate || b.updatedAt || "").localeCompare(String(a.paymentDate || a.updatedAt || ""));
+          return String(b.createdAt || b.updatedAt || "").localeCompare(String(a.createdAt || a.updatedAt || ""));  // newest client first
         }).slice(0, 200);
         const empMapAll = Object.fromEntries((employees || []).map((e) => [e.id, e]));
         const empName = (id) => (empMapAll[id] || {}).name || (id ? "—" : "Unassigned");
@@ -255,8 +256,9 @@ export function OverviewTab({ empStats, ovFiltered, employees = [], ovFrom = "",
           (!clpFilter.domain || c.domainName === clpFilter.domain) && matchesQuick(c)
         ).sort((a, b) => {
           const aPaid = a.paymentStatus === "Paid"; const bPaid = b.paymentStatus === "Paid";
-          if (aPaid && !bPaid) return -1; if (!aPaid && bPaid) return 1;
-          return (rank(a) - rank(b)) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+          if (aPaid && !bPaid) return 1; if (!aPaid && bPaid) return -1;   // Paid clients go to the bottom
+          if (aPaid && bPaid) return String(b.paymentDate || b.updatedAt || "").localeCompare(String(a.paymentDate || a.updatedAt || ""));
+          return String(b.createdAt || b.updatedAt || "").localeCompare(String(a.createdAt || a.updatedAt || ""));  // newest client first
         });
         const openClp = (quick) => { setClpSearch(""); setClpFilter({ employee: "", status: "", domain: "", quick: quick || "" }); setClpOpen(true); };
         const togglePanel = (k) => { setClpSearch(""); setClpFilter({ employee: "", status: "", domain: "", quick: k }); setClpPanel((p) => (p === k ? null : k)); };

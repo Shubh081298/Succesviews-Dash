@@ -77,9 +77,9 @@ export default function Pipeline({ emp, onToast }) {
       const aPaid = a.paymentStatus === "Paid";
       const bPaid = b.paymentStatus === "Paid";
       if (aPaid && bPaid) return String(b.paymentDate || b.updatedAt || "").localeCompare(String(a.paymentDate || a.updatedAt || ""));
-      if (aPaid && !bPaid) return -1;
-      if (!aPaid && bPaid) return 1;
-      return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      if (aPaid && !bPaid) return 1;   // Paid clients go to the bottom
+      if (!aPaid && bPaid) return -1;
+      return String(b.createdAt || b.updatedAt || "").localeCompare(String(a.createdAt || a.updatedAt || ""));  // newest client first
     });
   }, [mine, search, filters, quick]);
 

@@ -84,10 +84,11 @@ export default function EmployeePortal() {
       String(e.id || "").toLowerCase() === idLc ||
       (e.code && String(e.code).toLowerCase() === idLc));
     let lookupId = "";
-    if (!found && !email.includes("@")) {
+    const safeId = email.replace(/[^A-Za-z0-9-]/g, "");
+    if (!found && !email.includes("@") && safeId) {
       try {
         const { data: byId } = await supabase.from("employees").select("id, email")
-          .or(`id.ilike.${email},code.ilike.${email}`).limit(1).maybeSingle();
+          .or(`id.ilike.${safeId},code.ilike.${safeId}`).limit(1).maybeSingle();
         if (byId) { found = employees.find((e) => e.id === byId.id); if (!found) lookupId = byId.id; }
       } catch (e) { /* ignore */ }
     }

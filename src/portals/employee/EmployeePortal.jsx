@@ -70,34 +70,52 @@ export default function EmployeePortal() {
   /* ── Auth handlers ─────────────────────────────────────────── */
   const handleLogin = async () => {
     const email = loginEmail.trim();
-    if (!email || !loginPwd) { showToast("Enter your email and password.", "error"); return; }
+    if (!email || !loginPwd) { showToast("Enter your employee ID (or email) and password.", "error"); return; }
     setBusy(true);
     try { localStorage.setItem("svd_remember", remember ? "true" : "false"); } catch (e) { /* ignore */ }
 
     // Try Supabase Auth first (JWT session); fall back to bcrypt password_hash
     // from the employees table when the Edge Function hasn't provisioned an auth user.
-    let auth;
-    try { auth = await employeeSignIn(email, loginPwd); } catch (e) { auth = { success: false }; }
+    // Identifier can be a work email, the Employee ID, or the Employee Code, so an
+    // employee with no email on file can still sign in with ID + password.
+    const idLc = email.toLowerCase();
+    let found = employees.find((e) =>
+      (e.email || "").toLowerCase() === idLc ||
+      String(e.id || "").toLowerCase() === idLc ||
+      (e.code && String(e.code).toLowerCase() === idLc));
+    let lookupId = "";
+    if (!found && !email.includes("@")) {
+      try {
+        const { data: byId } = await supabase.from("employees").select("id, email")
+          .or(`id.ilike.${email},code.ilike.${email}`).limit(1).maybeSingle();
+        if (byId) { found = employees.find((e) => e.id === byId.id); if (!found) lookupId = byId.id; }
+      } catch (e) { /* ignore */ }
+    }
 
-    let found = employees.find((e) => (e.email || "").toLowerCase() === email.toLowerCase());
+    let auth = { success: false };
+    // Supabase Auth only exists for employees that have an email.
+    const authEmail = email.includes("@") ? email : (found && found.email) || "";
+    if (authEmail) { try { auth = await employeeSignIn(authEmail, loginPwd); } catch (e) { auth = { success: false }; } }
 
     if (!auth || !auth.success) {
       // Fallback: verify against password_hash in the employees table
       try {
         const { data: row } = found
           ? await supabase.from("employees").select("id, password_hash").eq("id", found.id).maybeSingle()
-          : await supabase.from("employees").select("id, password_hash").ilike("email", email).maybeSingle();
+          : lookupId
+            ? await supabase.from("employees").select("id, password_hash").eq("id", lookupId).maybeSingle()
+            : await supabase.from("employees").select("id, password_hash").ilike("email", email).maybeSingle();
         if (row?.password_hash && await verifyPassword(loginPwd, row.password_hash)) {
           auth = { success: true, user: null };
         }
       } catch (e) { /* ignore */ }
-      if (!auth || !auth.success) { showToast("Invalid email or password.", "error"); setBusy(false); return; }
+      if (!auth || !auth.success) { showToast("Invalid employee ID / email or password.", "error"); setBusy(false); return; }
     }
     if (!found) {
       try {
         const { data } = await supabase.from("employees")
           .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
-          .ilike("email", email).maybeSingle();
+          [lookupId ? "eq" : "ilike"](lookupId ? "id" : "email", lookupId || email).maybeSingle();
         if (data) found = {
           id: data.id, name: data.name, department: data.department, code: data.code, photo: data.photo || "",
           teamLead: data.team_lead || "", email: data.email || "",

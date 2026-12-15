@@ -30,7 +30,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
     const id = genId();
     const ok = await addEmployee({ ...form, id, teamLead: "", photo: "" });
     setSaving(false);
-    if (ok) { showToast(`${form.name} added successfully!`, "success"); onAdded?.(); onClose(); }
+    if (ok) { showToast(`${form.name} added. Login ID: ${form.email || form.code || id} · Password: ${form.password || "1234"}`, "success"); onAdded?.(); onClose(); }
   };
 
   const downloadPDF = () => generateEmployeeProfilePDF({ ...form, id: form.code || "DRAFT" });

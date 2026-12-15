@@ -11,11 +11,15 @@ import ToastHost from "./components/layout/ToastHost";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AdminAuthProvider } from "./portals/admin/AdminAuthContext";
 import ProtectedAdminRoute from "./portals/admin/ProtectedAdminRoute";
+import { AccountsAuthProvider } from "./portals/accounts/AccountsAuthContext";
+import ProtectedAccountsRoute from "./portals/accounts/ProtectedAccountsRoute";
 
 const EmployeePortal = lazy(() => import("./portals/employee/EmployeePortal"));
 const ResetPasswordPage = lazy(() => import("./portals/employee/ResetPasswordPage"));
 const AdminLoginPage = lazy(() => import("./portals/admin/AdminLoginPage"));
 const AdminDashboard = lazy(() => import("./portals/admin/AdminDashboard"));
+const AccountsLoginPage = lazy(() => import("./portals/accounts/AccountsLoginPage"));
+const AccountsPortal = lazy(() => import("./portals/accounts/AccountsPortal"));
 
 function LoadingScreen() {
   return (
@@ -31,22 +35,33 @@ export default function App() {
       <AppDataProvider>
         <BrowserRouter>
           <AdminAuthProvider>
-            <Suspense fallback={<LoadingScreen />}>
-              <Routes>
-                <Route path="/admin/login" element={<AdminLoginPage />} />
-                <Route
-                  path="/admin/*"
-                  element={
-                    <ProtectedAdminRoute>
-                      <AdminDashboard />
-                    </ProtectedAdminRoute>
-                  }
-                />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/*" element={<EmployeePortal />} />
-              </Routes>
-            </Suspense>
-            <ToastHost />
+            <AccountsAuthProvider>
+              <Suspense fallback={<LoadingScreen />}>
+                <Routes>
+                  <Route path="/admin/login" element={<AdminLoginPage />} />
+                  <Route
+                    path="/admin/*"
+                    element={
+                      <ProtectedAdminRoute>
+                        <AdminDashboard />
+                      </ProtectedAdminRoute>
+                    }
+                  />
+                  <Route path="/accounts/login" element={<AccountsLoginPage />} />
+                  <Route
+                    path="/accounts/*"
+                    element={
+                      <ProtectedAccountsRoute>
+                        <AccountsPortal />
+                      </ProtectedAccountsRoute>
+                    }
+                  />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/*" element={<EmployeePortal />} />
+                </Routes>
+              </Suspense>
+              <ToastHost />
+            </AccountsAuthProvider>
           </AdminAuthProvider>
         </BrowserRouter>
       </AppDataProvider>

@@ -29,6 +29,7 @@ import AddEmployeeModal from "../../components/admin/AddEmployeeModal";
 import EmployeeProfileModal from "../../components/admin/EmployeeProfileModal";
 import WorkflowTimeline, { buildRevisions } from "../../components/design/WorkflowTimeline";
 import { ClientHub } from "../../components/employee/Pipeline";
+import { isOnHold, holdInfo, completedAt, isCompleted, sortWithCompletedLast } from "../../utils/designMeta";
 import LeadWorkflow from "../../components/crm/LeadWorkflow";
 import LeadTimeline from "../../components/crm/LeadTimeline";
 import LeadReverseActions from "../../components/crm/LeadReverseActions";
@@ -3724,10 +3725,12 @@ const designPriorityStyle = (p) => ({
   "Low": { bg: "#DCFCE7", fg: "#15803D" },
 }[p] || { bg: "#F1F5F9", fg: "#475569" });
 
+const STEP_OWNER = { "Draft": "Admin", "Sample Design": "Designer", "Client Review": "Admin", "Final CP/CS": "Designer", "Index Page": "Admin", "Magazine": "Designer", "Final Review": "Admin", "Completed": "" };
+
 // Message screenshots: stored in activity.meta as a JSON array of URLs (or a bare URL for old rows).
 const parseMsgImgs = (meta) => { const mm = meta || ""; if (!mm) return []; if (mm[0] === "[") { try { return (JSON.parse(mm) || []).filter(Boolean); } catch (e) { return []; } } return /^https?:\/\//.test(mm) ? [mm] : []; };
 
-export function DesignsTab({ designProjects = [], addDesignProject, updateDesignProject, deleteDesignProject, employees = [], designFiles = [], uploadDesignFile, deleteDesignFile, designActivity = [], changeProjectStatus, requestRevision, designWork = [], saveDesignWork, pushNotification, captureExpense, designArchive = [], saveDesignArchive, addProjectComment, uploadMessageImage, brandDomains = [], saveBrandDomains, designExtra = { drafts: [], folders: {}, links: {}, fileFolders: {}, acks: {}, seen: {} }, releaseDesign, acknowledgeDesign, markDesignSeen, addDesignFolder, deleteDesignFolder, addDesignLink, deleteDesignLink }) {
+export function DesignsTab({ setProjectHold, setProjectPriority, designProjects = [], addDesignProject, updateDesignProject, deleteDesignProject, employees = [], designFiles = [], uploadDesignFile, deleteDesignFile, designActivity = [], changeProjectStatus, requestRevision, designWork = [], saveDesignWork, pushNotification, captureExpense, designArchive = [], saveDesignArchive, addProjectComment, uploadMessageImage, brandDomains = [], saveBrandDomains, designExtra = { drafts: [], folders: {}, links: {}, fileFolders: {}, acks: {}, seen: {} }, releaseDesign, acknowledgeDesign, markDesignSeen, addDesignFolder, deleteDesignFolder, addDesignLink, deleteDesignLink }) {
   const [search, setSearch] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fPriority, setFPriority] = useState("");
@@ -3741,6 +3744,8 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
   const [flowAsk, setFlowAsk] = useState(null); // { message, onYes, onNo }
   const [showArchived, setShowArchived] = useState(false);
   const [menuOpen, setMenuOpen] = useState(null);
+  const [priPopup, setPriPopup] = useState(null); // { name, priority, kind } — popup-style notification
+  const priPopupTimer = useRef(null);
   const [archiveAsk, setArchiveAsk] = useState(null); // { project, mode }
   const [archiveReason, setArchiveReason] = useState("");
   const [openKeys, setOpenKeys] = useState(() => new Set());
@@ -3885,12 +3890,21 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
     return true;
   });
   const PRI_ORDER = { High: 0, Medium: 1, Low: 2 };
-  const sorted = [...filtered].sort((a, b) => {
+  // Completed projects always sink to the bottom, ordered by completion date (newest first).
+  const sorted = sortWithCompletedLast(filtered, designActivity, (a, b) => {
     if (sort === "due") return (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99");
     if (sort === "client") return (a.clientName || "").localeCompare(b.clientName || "");
     if (sort === "priority") return (PRI_ORDER[a.priority] ?? 9) - (PRI_ORDER[b.priority] ?? 9);
     return String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""));
   });
+  const holdIds = new Set((designProjects || []).filter((p) => isOnHold(designActivity, p.id)).map((p) => p.id));
+  const onHold = (p) => holdIds.has(p.id);
+  const projName = (p) => `${p.clientName}${p.magazineName ? " — " + p.magazineName : ""}`;
+  const showPriPopup = (p, priority, kind = "priority") => {
+    setPriPopup({ name: projName(p), priority, kind });
+    clearTimeout(priPopupTimer.current);
+    priPopupTimer.current = setTimeout(() => setPriPopup(null), 4500);
+  };
 
   const upd = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const openAdd = () => { setForm({ ...DESIGN_BLANK }); setIsNew(true); };
@@ -3906,6 +3920,15 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
     setSaving(false);
     if (ok !== false) setForm(null);
   };
+  const completeProject = (p) => ask(`Mark "${projName(p)}" as Completed?`, async () => {
+    releaseDesign && await releaseDesign(p.id, "admin");
+    await changeProjectStatus(p, "Completed", "admin", "Admin");
+    pushNotification && pushNotification(`${p.clientName}: project marked Completed`);
+    setDetail((d) => (d && d.id === p.id ? { ...d, status: "Completed" } : d));
+    showPriPopup(p, "Completed", "completed");
+  });
+  const toggleHold = (p) => { const hold = !onHold(p); ask(hold ? `Put "${projName(p)}" On Hold? The designer will see it is paused.` : `Resume "${projName(p)}"?`, async () => { await setProjectHold(p, hold, "Admin"); showPriPopup(p, hold ? "On Hold" : "Resumed", hold ? "hold" : "resume"); }); };
+  const changePriority = async (p, priority) => { if (!priority || priority === p.priority) return; const ok = await setProjectPriority(p, priority, "Admin"); if (ok) { setDetail((d) => (d && d.id === p.id ? { ...d, priority } : d)); showPriPopup(p, priority); } };
   const changeStatus = async (p, status) => { await changeProjectStatus(p, status, "admin", "Admin"); setDetail((d) => (d && d.id === p.id ? { ...d, status } : d)); };
   const stepMeta = (pid) => { const m = {}; (designActivity || []).filter((a) => a.projectId === pid).slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).forEach((a) => { const k = a.type === "created" ? "Draft" : (a.type === "status" ? stepOf(a.meta) : null); if (k) m[k] = { actor: a.actorName, time: a.createdAt ? new Date(a.createdAt).toLocaleString() : "" }; }); return m; };
   const advance = async (p, stage) => { releaseDesign && await releaseDesign(p.id, "admin"); await changeProjectStatus(p, stage, "admin", "Admin"); pushNotification && pushNotification(`${p.clientName}: workflow → ${stage}`); setDetail((d) => (d ? { ...d, status: stage } : d)); };
@@ -4242,8 +4265,17 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
               const files = designFiles.filter((x) => x.projectId === p.id).length;
               const od = isOverdue(p);
               const newCount = newFilesFor(p.id).length;
+              const done = isCompleted(p);
+              const held = !done && onHold(p);
+              const si = stepIndex(p.status);
+              const owner = STEP_OWNER[stepOf(p.status)];
+              const cardStyle = done
+                ? { border: "3px solid #16A34A", background: "linear-gradient(180deg,#F0FDF4,#fff 60%)" }   // completed → full solid border
+                : held
+                  ? { borderLeft: `4px solid ${brandStyle(p.companyName).solid}`, border: "2px dashed #94A3B8", opacity: .92 }
+                  : { borderLeft: `4px solid ${brandStyle(p.companyName).solid}`, ...(newCount ? { boxShadow: "0 0 0 2px #FDE68A inset" } : {}) };
               return (
-                <div key={p.id} className="sv-dsn-card" onClick={() => setDetail(p)} style={{ borderLeft: `4px solid ${brandStyle(p.companyName).solid}`, ...(newCount ? { boxShadow: "0 0 0 2px #FDE68A inset" } : {}) }}>
+                <div key={p.id} className="sv-dsn-card" onClick={() => setDetail(p)} style={cardStyle}>
                   <div className="sv-dsn-card-top">
                     <div style={{ minWidth: 0 }}>
                       <div className="sv-dsn-client">{p.clientName}</div>
@@ -4255,8 +4287,20 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
                     </span>
                   </div>
                   <div className="sv-dsn-mag">{p.magazineName || "Untitled magazine"}{p.edition ? ` · ${p.edition}` : ""}</div>
-                  <div className="sv-dsn-stage-row">{badge(p.status, st)}<span className="sv-dsn-pct">{pct}%</span></div>
-                  <div className="sv-dsn-prog"><span style={{ width: `${pct}%`, background: brandStyle(p.companyName).solid }} /></div>
+                  <div className="sv-dsn-stage-row">
+                    <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                      {done ? <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "#16A34A", color: "#fff" }}>✓ Completed</span> : badge(stepOf(p.status), st)}
+                      {held && <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "#E2E8F0", color: "#334155" }}>⏸ On Hold</span>}
+                    </span>
+                    <span className="sv-dsn-pct">{done ? 100 : pct}%</span>
+                  </div>
+                  {/* Step tracker: one segment per workflow stage */}
+                  <div style={{ display: "flex", gap: 3, margin: "6px 0 4px" }} title={`Stage ${Math.min(si + 1, STEPS.length)} of ${STEPS.length}`}>
+                    {STEPS.map((stp, i) => <span key={stp.key} style={{ flex: 1, height: 6, borderRadius: 3, background: done || i < si ? "#16A34A" : i === si ? (held ? "#94A3B8" : stp.color) : "#E2E8F0" }} />)}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "#64748B", marginBottom: 6 }}>
+                    {done ? `Completed ${fmtDate(String(completedAt(p, designActivity)).slice(0, 10))}` : held ? "Paused by admin" : `Stage ${Math.min(si + 1, STEPS.length)}/${STEPS.length} · ${stepOf(p.status)}${owner ? ` · Waiting on ${owner}` : ""}`}
+                  </div>
                   <div className="sv-dsn-meta" style={{ alignItems: "center" }}>
                     <span title="Designer">👤 {p.assignedDesignerName || "Unassigned"}</span>
                     <span className={od ? "sv-dsn-over" : ""}>📅 {p.dueDate ? fmtDate(p.dueDate) : "No due date"}{od ? " ⚠" : ""}</span>
@@ -4270,6 +4314,9 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
                       {menuOpen === p.id && (
                         <div className="sv-dsn-menu" onMouseLeave={() => setMenuOpen(null)}>
                           <button onClick={() => { setMenuOpen(null); openEdit(p); }}>Edit</button>
+                          {!isCompleted(p) && <button onClick={() => { setMenuOpen(null); completeProject(p); }}>✓ Mark Complete</button>}
+                          {!isCompleted(p) && <button onClick={() => { setMenuOpen(null); toggleHold(p); }}>{onHold(p) ? "▶ Resume project" : "⏸ Put On Hold"}</button>}
+                          {["High", "Medium", "Low"].map((lv) => <button key={lv} onClick={() => { setMenuOpen(null); changePriority(p, lv); }}>{p.priority === lv ? "● " : "○ "}Priority: {lv}</button>)}
                           <button onClick={() => { setMenuOpen(null); setArchiveReason(""); setArchiveAsk({ project: p, mode: "archive" }); }}>Archive</button>
                           <button className="sv-dsn-menu-del" onClick={() => { setMenuOpen(null); setArchiveReason(""); setArchiveAsk({ project: p, mode: "delete" }); }}>Delete</button>
                         </div>
@@ -4361,8 +4408,21 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
             </div>
             <div className="sv-ws-actionbar">
               <button className="sv-ws-abtn sv-ws-abtn--ghost" onClick={() => setDetail(null)}><ArrowLeft size={15} /> Back to Projects</button>
-              <span className="sv-ws-ab-stage">Stage {Math.min((draftSent ? 1 : ci) + 1, STEPS.length)}/{STEPS.length} · {stg} · {pct}%</span>
+              <span className="sv-ws-ab-stage">Stage {Math.min((draftSent ? 1 : ci) + 1, STEPS.length)}/{STEPS.length} · {stg} · {pct}%{onHold(detail) && !isDone ? " · ⏸ ON HOLD" : ""}</span>
+              {/* Admin controls: priority, status, hold, complete */}
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <select className="sv-select" title="Priority" value={detail.priority || "Medium"} onChange={(e) => changePriority(detail, e.target.value)} style={{ maxWidth: 130, fontWeight: 700 }}>
+                  {DESIGN_PRIORITIES.map((lv) => <option key={lv} value={lv}>Priority: {lv}</option>)}
+                </select>
+                <select className="sv-select" title="Change status" value="" onChange={(e) => { const v = e.target.value; if (!v) return; if (v === "Completed") completeProject(detail); else ask(`Move "${projName(detail)}" to ${v}?`, () => changeStatus(detail, v)); }} style={{ maxWidth: 150 }}>
+                  <option value="">Change status…</option>
+                  {STEP_KEYS.filter((k) => k !== stg).map((k) => <option key={k} value={k}>{k === "Completed" ? "✓ Completed" : k}</option>)}
+                </select>
+                {!isDone && <button className="sv-ws-abtn sv-ws-abtn--ghost" onClick={() => toggleHold(detail)}>{onHold(detail) ? "▶ Resume" : "⏸ Put On Hold"}</button>}
+                {!isDone && <button className="sv-ws-abtn" style={{ background: "#16A34A", color: "#fff", border: "none" }} onClick={() => completeProject(detail)}>✓ Complete</button>}
+              </span>
             </div>
+            {onHold(detail) && !isDone && <div className="sv-alertbar" style={{ background: "#F1F5F9", border: "1px solid #CBD5E1", color: "#334155", margin: "8px 0" }}>⏸ This project is <b>On Hold</b>. The designer can see it is paused. Use “Resume” to continue.</div>}
             <div className="sv-ws-grid">
               <div className="sv-ws-left">
                 <div className="sv-card">
@@ -4586,6 +4646,15 @@ export function DesignsTab({ designProjects = [], addDesignProject, updateDesign
         );
       })()}
 
+      {priPopup && (
+        <div onClick={() => setPriPopup(null)} style={{ position: "fixed", top: 22, right: 22, zIndex: 10050, minWidth: 280, maxWidth: 360, background: "#fff", borderRadius: 14, boxShadow: "0 18px 48px rgba(15,23,42,.28)", borderLeft: `6px solid ${priPopup.kind === "completed" ? "#16A34A" : priPopup.kind === "hold" ? "#64748B" : priPopup.kind === "resume" ? "#2563EB" : (designPriorityStyle(priPopup.priority).fg)}`, padding: "14px 16px", cursor: "pointer", animation: "sv-pl-modal-in .2s ease" }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".06em", color: "#94A3B8", textTransform: "uppercase" }}>{priPopup.kind === "priority" ? "Priority updated" : priPopup.kind === "completed" ? "Project completed" : priPopup.kind === "hold" ? "Project on hold" : "Project resumed"}</div>
+          <div style={{ fontSize: 14.5, fontWeight: 800, color: "#0F172A", margin: "4px 0 8px" }}>{priPopup.name}</div>
+          {priPopup.kind === "priority"
+            ? <span style={{ display: "inline-block", fontSize: 12.5, fontWeight: 800, padding: "4px 12px", borderRadius: 999, background: designPriorityStyle(priPopup.priority).bg, color: designPriorityStyle(priPopup.priority).fg }}>{priPopup.priority === "High" ? "🔥 " : ""}{priPopup.priority} priority</span>
+            : <span style={{ fontSize: 12.5, fontWeight: 700, color: "#475569" }}>{priPopup.priority}</span>}
+        </div>
+      )}
       {flowAsk && (
         <div className="sv-modal-overlay" onClick={() => { flowAsk.onNo && flowAsk.onNo(); setFlowAsk(null); }}>
           <div className="sv-modal sv-confirm" onClick={(e) => e.stopPropagation()}>

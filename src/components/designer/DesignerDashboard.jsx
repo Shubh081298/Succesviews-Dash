@@ -12,6 +12,7 @@ import { Palette, CreditCard, User, FileText, ArrowLeft, Wallet, Plus, Pencil, T
 import WorkflowTimeline, { buildRevisions } from "../design/WorkflowTimeline";
 import DesignPushToggle from "../design/DesignPushToggle";
 import { fmtDate, domainColor } from "../../utils/helpers";
+import { isOnHold, completedAt, isCompleted, sortWithCompletedLast } from "../../utils/designMeta";
 
 const STEPS = [
   { key: "Draft", label: "Draft", color: "#64748B" },
@@ -128,7 +129,21 @@ export default function DesignerDashboard({
   // Projects the admin archived/deleted must disappear from the designer side too.
   const archivedIds = new Set((designArchive || []).map((a) => a.id));
   const isLive = (p) => !archivedIds.has(p.id);
-  const myProjects = designProjects.filter((p) => isMine(p) && isLive(p));
+  // Completed projects sink to the bottom (by completion date); everything else keeps newest-first.
+  const myProjects = sortWithCompletedLast(designProjects.filter((p) => isMine(p) && isLive(p)), designActivity, () => 0);
+  const dzHeld = (p) => !isCompleted(p) && isOnHold(designActivity, p.id);
+  // Popup-style notification when the admin changes a project's priority (shown live).
+  const [priPopup, setPriPopup] = useState(null);
+  const prevPri = useRef(null);
+  useEffect(() => {
+    const cur = {}; myProjects.forEach((p) => { cur[p.id] = p.priority || "Medium"; });
+    if (prevPri.current) {
+      const ch = myProjects.find((p) => prevPri.current[p.id] && prevPri.current[p.id] !== cur[p.id]);
+      if (ch) { setPriPopup({ name: `${ch.clientName}${ch.magazineName ? " — " + ch.magazineName : ""}`, priority: cur[ch.id] }); setTimeout(() => setPriPopup(null), 4500); }
+    }
+    prevPri.current = cur;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [designProjects]);
   const unreadNotifs = (notifications || []).filter((n) => !n.read).length;
   const notifTimeAgo = (ts) => { const s2 = Math.floor((Date.now() - ts) / 1000); if (s2 < 60) return "just now"; const m2 = Math.floor(s2 / 60); if (m2 < 60) return m2 + "m ago"; const h2 = Math.floor(m2 / 60); if (h2 < 24) return h2 + "h ago"; return new Date(ts).toLocaleDateString(); };
   const project = myProjects.find((p) => p.id === openId) || null;
@@ -269,6 +284,13 @@ export default function DesignerDashboard({
 
   return (
     <div className={`sv-app-shell${theme === "dark" ? " sv-dark" : ""}`}>
+      {priPopup && (
+        <div onClick={() => setPriPopup(null)} style={{ position: "fixed", top: 22, right: 22, zIndex: 10050, minWidth: 280, maxWidth: 360, background: "#fff", borderRadius: 14, boxShadow: "0 18px 48px rgba(15,23,42,.28)", borderLeft: `6px solid ${priPopup.priority === "High" ? "#B91C1C" : priPopup.priority === "Low" ? "#15803D" : "#B45309"}`, padding: "14px 16px", cursor: "pointer" }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".06em", color: "#94A3B8", textTransform: "uppercase" }}>Priority updated</div>
+          <div style={{ fontSize: 14.5, fontWeight: 800, color: "#0F172A", margin: "4px 0 8px" }}>{priPopup.name}</div>
+          <span style={{ display: "inline-block", fontSize: 12.5, fontWeight: 800, padding: "4px 12px", borderRadius: 999, background: priPopup.priority === "High" ? "#FEE2E2" : priPopup.priority === "Low" ? "#DCFCE7" : "#FEF3C7", color: priPopup.priority === "High" ? "#B91C1C" : priPopup.priority === "Low" ? "#15803D" : "#B45309" }}>{priPopup.priority === "High" ? "🔥 " : ""}{priPopup.priority} priority</span>
+        </div>
+      )}
       <Sidebar
         logo={logo} brandTitle={emp.name} brandSubtitle="Designer" brandPhoto={emp.photo}
         theme={theme} onToggleTheme={toggleTheme}
@@ -325,15 +347,17 @@ export default function DesignerDashboard({
                   const st = dzStatusStyle(p.status); const pct = dzProgress(p.status);
                   const files = designFiles.filter((x) => x.projectId === p.id && x.kind !== "reference").length;
                   const rev = p.status === "Revision Required";
+                  const done = isCompleted(p); const held = dzHeld(p);
                   return (
-                    <div key={p.id} className="sv-dsn-card" onClick={() => setOpenId(p.id)} style={{ borderLeft: `4px solid ${brandStyle(p.companyName).solid}` }}>
+                    <div key={p.id} className="sv-dsn-card" onClick={() => setOpenId(p.id)} style={done ? { border: "3px solid #16A34A", background: "linear-gradient(180deg,#F0FDF4,#fff 60%)" } : held ? { border: "2px dashed #94A3B8", opacity: .92 } : { borderLeft: `4px solid ${brandStyle(p.companyName).solid}` }}>
                       <div className="sv-dsn-card-top">
                         <div style={{ minWidth: 0 }}><div className="sv-dsn-client">{p.clientName}</div>{p.companyName ? <span className="sv-domain-chip" style={{ background: brandStyle(p.companyName).bg, color: brandStyle(p.companyName).fg }}><span className="sv-domain-dot" style={{ background: brandStyle(p.companyName).solid }} />{p.companyName}</span> : <div className="sv-dsn-sub">—</div>}</div>
                         {dzBadge(p.priority, dzStatusStyle(p.priority))}
                       </div>
                       <div className="sv-dsn-mag">{p.magazineName || "Untitled magazine"}{p.edition ? ` · ${p.edition}` : ""}</div>
-                      <div className="sv-dsn-stage-row">{dzBadge(p.status, st)}<span className="sv-dsn-pct">{pct}%</span></div>
-                      <div className="sv-dsn-prog"><span style={{ width: `${pct}%`, background: brandStyle(p.companyName).solid }} /></div>
+                      <div className="sv-dsn-stage-row"><span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{done ? <span style={{ fontSize: 11.5, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "#16A34A", color: "#fff" }}>✓ Completed</span> : dzBadge(p.status, st)}{held && <span style={{ fontSize: 11.5, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "#E2E8F0", color: "#334155" }}>⏸ On Hold</span>}</span><span className="sv-dsn-pct">{done ? 100 : pct}%</span></div>
+                      {done && <div style={{ fontSize: 11.5, color: "#64748B", marginBottom: 4 }}>Completed {fmtDate(String(completedAt(p, designActivity)).slice(0, 10))}</div>}
+                      <div className="sv-dsn-prog"><span style={{ width: `${done ? 100 : pct}%`, background: brandStyle(p.companyName).solid }} /></div>
                       <div className="sv-dsn-meta" style={{ alignItems: "center" }}>
                         <span>📅 {p.dueDate ? fmtDate(p.dueDate) : "No due date"}</span>
                         <span>📎 {files} upload{files !== 1 ? "s" : ""}</span>
@@ -359,6 +383,7 @@ export default function DesignerDashboard({
               {brandFor(project.companyName) && brandFor(project.companyName).logo && <span title={project.companyName} style={{ marginLeft: "auto", flex: "none", height: 48, width: 136, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid #EEF2F7", borderRadius: 12, background: "#fff", overflow: "hidden" }}><img src={brandFor(project.companyName).logo} alt={project.companyName} style={brandLogoStyle(project.companyName)} /></span>}
             </div>
 
+            {dzHeld(project) && <div className="sv-alertbar" style={{ background: "#F1F5F9", border: "1px solid #CBD5E1", color: "#334155" }}>⏸ This project is <b>On Hold</b> by the admin. Please wait for it to be resumed before continuing.</div>}
             <div className="sv-card" style={project.companyName ? { borderTop: `3px solid ${brandStyle(project.companyName).solid}` } : undefined}>
               <div className="sv-dsn-stage-row" style={{ marginBottom: 8 }}>
                 <span className="sv-text-navy sv-font-800" style={{ fontSize: 15 }}>{project.magazineName || "Project"}{project.edition ? ` · ${project.edition}` : ""}</span>

@@ -625,6 +625,24 @@ export function AppDataProvider({ children }) {
     await addActivity(project.id, "status", actorRole, actorName, "", status);
     pushDesignEvent("status", project.id, actorRole, status);
   }
+  // Admin: put a project On Hold / resume it. Stored in the activity log (type hold|resume).
+  async function setProjectHold(project, hold, actorName = "Admin", reason = "") {
+    await addActivity(project.id, hold ? "hold" : "resume", "admin", actorName, reason, "");
+    pushNotification(`${project.clientName}${project.magazineName ? " — " + project.magazineName : ""}: ${hold ? "put On Hold" : "resumed"} by admin`, hold ? "review" : "approved");
+    pushDesignEvent("status", project.id, "admin", hold ? "On Hold" : "Resumed");
+    logAudit(hold ? "design_project.hold" : "design_project.resume", "design_project", project.id, { client: project.clientName });
+    return true;
+  }
+  // Admin: change a project's priority (reuses the existing priority column) and log it.
+  async function setProjectPriority(project, priority, actorName = "Admin") {
+    if (!priority || priority === project.priority) return false;
+    const ok = await updateDesignProject({ ...project, priority });
+    if (!ok) return false;
+    await addActivity(project.id, "priority", "admin", actorName, "", priority);
+    pushNotification(`${project.clientName}${project.magazineName ? " — " + project.magazineName : ""}: priority set to ${priority}`, priority === "High" ? "rejected" : "review");
+    pushDesignEvent("status", project.id, "admin", `Priority: ${priority}`);
+    return true;
+  }
   async function requestRevision(projectId, comment, actorName = "Admin") {
     if (!comment || !comment.trim()) { showToast("Write what needs changing.", "error"); return false; }
     await addActivity(projectId, "revision", "admin", actorName, comment.trim(), "");
@@ -1779,7 +1797,7 @@ export function AppDataProvider({ children }) {
     expenses, addExpense, updateExpense, deleteExpense, captureExpense,
     designProjects, addDesignProject, updateDesignProject, deleteDesignProject,
     designFiles, uploadDesignFile, deleteDesignFile,
-    designActivity, changeProjectStatus, requestRevision, addProjectComment, uploadMessageImage,
+    designActivity, changeProjectStatus, requestRevision, addProjectComment, uploadMessageImage, setProjectHold, setProjectPriority,
     logo, onLogoChange, onLogoRemove,
     adminPwd, setAdminPwd,
     adminEmail, setAdminEmail, teamAccessEmail,

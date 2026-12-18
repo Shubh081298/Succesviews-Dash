@@ -57,6 +57,7 @@ const TZ_OPTIONS = Array.from(new Set([
 ]));
 
 export default function EmployeeDashboard({
+  draftSavedAt,
   emp, empTab, setEmpTab, dsrDate, dsrForm, setDsrForm, onDateChange, onSave,
   submissions, websites, onLogout, histSearch, setHistSearch, viewingDsr, setViewingDsr,
   customFields = [], announcements = [], onDismissAnn, myMessages = [], onDismissMsg,
@@ -85,6 +86,7 @@ export default function EmployeeDashboard({
   const existingForDate = submissions.find((s) => s.empId === emp.id && s.date === dsrDate);
   const locked = dsrDate !== today && daysDiff(dsrDate) > 2;
   const isOps = emp.department === "Operations";
+  const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Welcome back"; };
   const isSales = emp.department === "Sales";
   const richDept = isSales || isOps;
 
@@ -179,19 +181,19 @@ export default function EmployeeDashboard({
         </div>
       ))}
 
-      <div className="sv-welcome-card">
+      <div className="sv-welcome-card sv-emp-welcome">
         <div className="sv-welcome-main">
-          <Avatar emp={emp} size={56} />
+          <Avatar emp={emp} size={64} />
           <div>
-            <h1 className="sv-welcome-title">Welcome back, {emp.name.split(" ")[0]} 👋</h1>
-            <p className="sv-welcome-msg">Please submit your Daily Status Report for today.</p>
+            <h1 className="sv-welcome-title">{greet()}, {emp.name.split(" ")[0]}! 👋</h1>
+            <p className="sv-welcome-msg">Let's keep up the great work. Please submit your daily report.</p>
           </div>
         </div>
         <div className="sv-welcome-meta">
           <div><span className="sv-welcome-meta-k">Department</span><span className="sv-welcome-meta-v">{emp.department || "—"}</span></div>
-          <div><span className="sv-welcome-meta-k">Email</span><span className="sv-welcome-meta-v">{emp.email || "—"}</span></div>
+          <div><span className="sv-welcome-meta-k">Email</span><span className="sv-welcome-meta-v">{emp.email || emp.personalEmail || "—"}</span></div>
           <div><span className="sv-welcome-meta-k">Team Lead</span><span className="sv-welcome-meta-v">{teamLeadName}</span></div>
-          <div><span className="sv-welcome-meta-k">Today</span><span className="sv-welcome-meta-v">{new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span></div>
+          <div><span className="sv-welcome-meta-k">Date</span><span className="sv-welcome-meta-v">{new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span></div>
         </div>
       </div>
 
@@ -205,49 +207,48 @@ export default function EmployeeDashboard({
               <div style={{ fontSize: 12.5, color: "#B45309", lineHeight: 1.55 }}>If you do not submit your Daily Status Report, you will be considered <strong>Absent</strong> for that day. DSR can only be submitted for today or up to 2 previous days.</div>
             </div>
           </div>
-          {/* Premium header */}
-          <div className="sv-dsr-head">
-            <div style={{ minWidth: 0 }}>
-              <h1 className="sv-dsr-title">Daily Status Report</h1>
-              <p className="sv-dsr-sub">{emp.department} · {fmtDate(dsrDate)} — a quick end-of-day summary of your work.</p>
+          <div className="sv-dsr-row1">
+            <div className="sv-dsr-sec sv-dsr-sec--white">
+              <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><CalendarDays size={16} /></span>Report Date
+                <span className={`sv-dsr-status ${existingForDate?.status === "Submitted" ? "is-submitted" : "is-draft"}`} style={{ marginLeft: "auto" }}>
+                  {existingForDate?.status === "Submitted" ? <><CheckCheck size={13} /> Submitted</> : <>Draft</>}
+                </span>
+              </div>
+              <div className="sv-dsr-date-row">
+                <label className="sv-dsr-date"><CalendarDays size={14} /><input type="date" value={dsrDate} min={dsrMin()} max={today} onChange={(e) => onDateChange(e.target.value)} /></label>
+                {!locked && <span className="sv-dsr-autosave"><span className="dot" /> {draftSavedAt ? `Autosaved ${draftSavedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "Autosave on"}</span>}
+              </div>
             </div>
-            <div className="sv-dsr-head-right">
-              <span className={`sv-dsr-status ${existingForDate?.status === "Submitted" ? "is-submitted" : "is-draft"}`}>
-                {existingForDate?.status === "Submitted" ? <><CheckCheck size={13} /> Submitted</> : <>Draft</>}
-              </span>
-              <label className="sv-dsr-date"><CalendarDays size={14} /><input type="date" value={dsrDate} min={dsrMin()} max={today} onChange={(e) => onDateChange(e.target.value)} /></label>
-              {!locked && <span className="sv-dsr-autosave"><span className="dot" /> Auto-saving</span>}
+          {/* Attendance */}
+          <div className="sv-dsr-sec sv-dsr-sec--white" style={{ animationDelay: "40ms" }}>
+            <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><CalendarDays size={16} /></span>Attendance</div>
+            <div className="sv-att">
+              {ATTENDANCE.map((a) => {
+                const m = ATT_META[a] || ATT_META.Present; const Ic = m.icon; const on = attendance === a;
+                return (
+                  <button key={a} type="button" disabled={locked} onClick={() => setDsrForm({ ...dsrForm, attendance: a })}
+                    className={`sv-att-btn${on ? " is-on" : ""}`} style={{ "--ac": m.ac, "--ac-bg": m.bg }}>
+                    <span className="sv-att-ic"><Ic size={18} /></span>{a}
+                  </button>
+                );
+              })}
             </div>
+            {attendance === "Absent" && (
+              <div className="sv-dsr-absent">Marked <b>Absent</b> for {fmtDate(dsrDate)}. No activity fields are required — just submit.</div>
+            )}
+          </div>
+
           </div>
 
           {locked && (
             <div className="sv-dsr-locked">🔒 This report is older than 2 days and is locked. Read-only view.</div>
           )}
 
-          <fieldset disabled={locked} style={{ border: "none", padding: 0, margin: 0 }}>
-            {/* Attendance */}
-            <div className="sv-dsr-sec sv-dsr-sec--green" style={{ animationDelay: "40ms" }}>
-              <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><CalendarDays size={16} /></span>Attendance</div>
-              <div className="sv-att">
-                {ATTENDANCE.map((a) => {
-                  const m = ATT_META[a] || ATT_META.Present; const Ic = m.icon; const on = attendance === a;
-                  return (
-                    <button key={a} type="button" disabled={locked} onClick={() => setDsrForm({ ...dsrForm, attendance: a })}
-                      className={`sv-att-btn${on ? " is-on" : ""}`} style={{ "--ac": m.ac, "--ac-bg": m.bg }}>
-                      <span className="sv-att-ic"><Ic size={18} /></span>{a}
-                    </button>
-                  );
-                })}
-              </div>
-              {attendance === "Absent" && (
-                <div className="sv-dsr-absent">Marked <b>Absent</b> for {fmtDate(dsrDate)}. No activity fields are required — just submit.</div>
-              )}
-            </div>
-
+          <fieldset disabled={locked} className="sv-dsr-fs" style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
             {showFields && (
               <>
                 {/* Daily Activity */}
-                <div className="sv-dsr-sec sv-dsr-sec--blue" style={{ animationDelay: "90ms" }}>
+                <div className={`sv-dsr-sec sv-dsr-sec--blue${isOps ? "" : " sv-dsr-pair"}`} style={{ animationDelay: "90ms" }}>
                   <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><Sparkles size={16} /></span>Daily Activity</div>
                   <div className="sv-grid-2">
                     {!isOps && (
@@ -361,7 +362,7 @@ export default function EmployeeDashboard({
                 )}
 
                 {/* Pending Tasks */}
-                <div className="sv-dsr-sec sv-dsr-sec--orange" style={{ animationDelay: "140ms" }}>
+                <div className={`sv-dsr-sec sv-dsr-sec--orange${isOps ? "" : " sv-dsr-pair"}`} style={{ animationDelay: "140ms" }}>
                   <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><ClipboardList size={16} /></span>Pending Tasks {!isOps && <b style={{ color: "#EA580C" }}>*</b>}</div>
                   <div className="sv-notecard">
                     <textarea rows={3} maxLength={1000} disabled={locked} className="sv-textarea" value={dsrForm.pendingTasks} onChange={(e) => setDsrForm({ ...dsrForm, pendingTasks: e.target.value })} onInput={autoGrow} placeholder="List anything still in progress or waiting on someone — one item per line works great." />

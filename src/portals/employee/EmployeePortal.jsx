@@ -4,7 +4,7 @@
  * reached only via /admin/login, never from inside this tree.
  */
 import { useState, useEffect } from "react";
-import { ClipboardList, History, Palmtree, IdCard, Settings, Contact, CalendarDays } from "lucide-react";
+import { ClipboardList, History, Palmtree, IdCard, Settings, Contact, CalendarDays, PanelLeft, Bell, ChevronDown } from "lucide-react";
 import { useAppData } from "../../data/AppDataContext";
 import Sidebar from "../../components/layout/Sidebar";
 import { EmployeeLogin, EmployeeDashboard } from "../../components/employee";
@@ -287,7 +287,7 @@ export default function EmployeePortal() {
   // Auto-save the DSR draft every 30s while editing (debounced by dep on dsrForm).
   useEffect(() => {
     if (!emp || empTab !== "form") return;
-    const iv = setInterval(() => { try { localStorage.setItem(draftKey(dsrDate), JSON.stringify(dsrForm)); } catch (e) { /* ignore */ } }, 30000);
+    const iv = setInterval(() => { try { localStorage.setItem(draftKey(dsrDate), JSON.stringify(dsrForm)); setDraftSavedAt(new Date()); } catch (e) { /* ignore */ } }, 30000);
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emp?.id, empTab, dsrDate, dsrForm]);
@@ -304,6 +304,11 @@ export default function EmployeePortal() {
   // comes back every 10 seconds (after "Remind me later") until both are saved.
   const needsDates = !!emp && (!emp.dob || !emp.joiningDate);
   const [datesSnoozed, setDatesSnoozed] = useState(false);
+  const [sbCollapsed, setSbCollapsed] = useState(() => { try { return localStorage.getItem("svd_emp_sb") === "1"; } catch (e) { return false; } });
+  const toggleSidebar = () => setSbCollapsed((v) => { const n = !v; try { localStorage.setItem("svd_emp_sb", n ? "1" : "0"); } catch (e) { /* ignore */ } return n; });
+  const [bellOpen, setBellOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
   useEffect(() => {
     if (!datesSnoozed) return undefined;
     const t = setTimeout(() => setDatesSnoozed(false), 10000);
@@ -407,7 +412,7 @@ export default function EmployeePortal() {
 
   /* ── Render: Employee dashboard ───────────────────────────── */
   return (
-    <div className={`sv-app-shell${theme === "dark" ? " sv-dark" : ""}`}>
+    <div className={`sv-app-shell sv-emp${theme === "dark" ? " sv-dark" : ""}${sbCollapsed ? " sv-sb-collapsed" : ""}`}>
       <Sidebar
         logo={logo} brandTitle={emp.name} brandSubtitle={emp.department} brandPhoto={emp.photo}
         theme={theme} onToggleTheme={toggleTheme}
@@ -424,6 +429,53 @@ export default function EmployeePortal() {
         onSignOut={handleLogout}
       />
       <main className="sv-main">
+        <header className="sv-topbar sv-emp-topbar">
+          <div className="sv-emp-topbar-l">
+            <button type="button" className="sv-topbar-collapse" onClick={toggleSidebar} title={sbCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-label="Toggle sidebar"><PanelLeft size={18} /></button>
+            <span className="sv-emp-topbar-div" />
+            <h2 className="sv-emp-topbar-title">{({ form: "Daily Status Report (DSR)", pipeline: "Pipeline", history: "My History", attendance: "Attendance", leave: "Leave", assigned: "Assigned IDs", settings: "Settings" })[empTab] || "Dashboard"}</h2>
+          </div>
+          <div className="sv-topbar-actions">
+            {(() => {
+              const myAnn = announcements.filter((a) => a.departments?.includes(emp.department) && !a.dismissedBy?.includes(emp.id));
+              const myMsg = messages.filter((m) => m.empId === emp.id);
+              const count = myAnn.length + myMsg.length;
+              return (
+                <div className="sv-topbar-notif">
+                  <button className="sv-topbar-iconbtn" title="Notifications" onClick={() => { setBellOpen((v) => !v); setUserMenuOpen(false); }}>
+                    <Bell size={18} />
+                    {count ? <span className="sv-emp-dot" /> : null}
+                  </button>
+                  {bellOpen && <div className="sv-notif-overlay" onClick={() => setBellOpen(false)} />}
+                  {bellOpen && (
+                    <div className="sv-notif-panel" onClick={(e) => e.stopPropagation()}>
+                      <div className="sv-notif-head"><span className="sv-notif-title">Notifications{count ? ` · ${count}` : ""}</span></div>
+                      <div className="sv-notif-list">
+                        {count === 0 ? <div className="sv-notif-empty">🔔 You're all caught up.</div> : (
+                          <>
+                            {myMsg.map((m) => (<div key={m.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">✉️ {m.text}</div></div></div>))}
+                            {myAnn.map((a) => (<div key={a.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">📢 {a.title || a.text || a.message || "Announcement"}</div></div></div>))}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            <div className="sv-topbar-profile" onClick={() => { setUserMenuOpen((v) => !v); setBellOpen(false); }}>
+              <span className="sv-topbar-avatar">{(emp.name || "?").charAt(0).toUpperCase()}</span>
+              <span className="sv-topbar-name">{emp.name}</span>
+              <ChevronDown size={15} />
+              {userMenuOpen && (
+                <div className="sv-topbar-menu" onClick={(e) => e.stopPropagation()}>
+                  <button onClick={() => { setUserMenuOpen(false); setEmpTab("settings"); }}>Settings</button>
+                  <button onClick={() => { setUserMenuOpen(false); handleLogout(); }}>Sign Out</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
         {/* Profile completion popup */}
         {emp && needsDates && !datesSnoozed && (
           <MandatoryDatesPopup emp={emp} onSave={handleUpdateProfile} onLater={() => setDatesSnoozed(true)} />
@@ -496,7 +548,7 @@ export default function EmployeePortal() {
           onUpdatePhoto={updateMyPhoto}
           onSaveAssignedIds={saveMyAssignedIds}
           bankDetails={bankDetails} onSaveBank={saveBankDetails}
-          employees={employees}
+          employees={employees} draftSavedAt={draftSavedAt}
           logo={logo}
           onUpdateProfile={handleUpdateProfile}
         />

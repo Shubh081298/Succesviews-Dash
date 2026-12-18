@@ -4932,3 +4932,65 @@ html,body{overflow-x:hidden;max-width:100%}
 .sv-dark .sv-sechead-border { border-bottom-color: rgba(255,255,255,.08) !important; }
 /* Paid client row highlight - td level to override table cell cascade */
 .sv-clp-paid-row td { background: linear-gradient(90deg,#F0FDF4,#DCFCE7) !important; }
+
+/* ══ Employee portal — DSR redesign, top bar, responsive ══ */
+.sv-emp-topbar{margin-bottom:18px}
+.sv-emp-topbar-l{display:flex;align-items:center;gap:12px;min-width:0}
+.sv-emp-topbar-div{width:1px;height:24px;background:var(--sv-border,#E5EAF1)}
+.sv-emp-topbar-title{margin:0;font-size:18px;font-weight:800;color:var(--sv-text-1,#0F172A);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-emp-dot{position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#EF4444;border:2px solid var(--sv-surface,#fff)}
+.sv-emp .sv-topbar-iconbtn{position:relative}
+
+/* welcome card — light blue */
+.sv-emp-welcome.sv-welcome-card{background:linear-gradient(120deg,#EAF3FF,#DCEBFF);color:#0F172A;box-shadow:0 8px 24px -16px rgba(37,99,235,.35);border:1px solid #CFE2FB;padding:20px 24px}
+.sv-emp-welcome.sv-welcome-card::after{display:none}
+.sv-emp-welcome .sv-welcome-title{color:#0F172A;font-size:22px}
+.sv-emp-welcome .sv-welcome-msg{color:#475569}
+.sv-emp-welcome .sv-welcome-main .sv-avatar{border:3px solid #fff;box-shadow:0 4px 12px rgba(37,99,235,.2)}
+.sv-emp-welcome .sv-welcome-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.sv-emp-welcome .sv-welcome-meta>div{padding:0 18px;border-left:1px solid #BFD6F3}
+.sv-emp-welcome .sv-welcome-meta>div:first-child{border-left:0;padding-left:0}
+.sv-emp-welcome .sv-welcome-meta-k{color:#64748B;font-size:11.5px}
+.sv-emp-welcome .sv-welcome-meta-v{color:#0F172A;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-dark .sv-emp-welcome.sv-welcome-card{background:linear-gradient(120deg,#16294B,#1B3560);border-color:#27406E;color:#E2E8F0}
+.sv-dark .sv-emp-welcome .sv-welcome-title,.sv-dark .sv-emp-welcome .sv-welcome-meta-v{color:#F1F5F9}
+.sv-dark .sv-emp-welcome .sv-welcome-msg,.sv-dark .sv-emp-welcome .sv-welcome-meta-k{color:#94A3B8}
+.sv-dark .sv-emp-welcome .sv-welcome-meta>div{border-color:#2E4A7A}
+
+/* DSR grid */
+.sv-dsr-row1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sv-dsr-row1 .sv-dsr-sec{margin-top:0}
+.sv-dsr-sec--white{--sc-bg:#fff;--sc-bd:#E5EAF1;--sc-ac:#2563EB}
+.sv-dark .sv-dsr-sec--white{--sc-bg:#111B2E;--sc-bd:#25324A}
+.sv-dsr-date-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sv-dsr-row1 .sv-att{justify-content:flex-start;gap:10px}
+.sv-dsr-row1 .sv-att-btn{padding:6px 16px 6px 6px;font-size:13px}
+.sv-dsr-fs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sv-dsr-fs>*{grid-column:1/-1;margin-top:0!important;min-width:0}
+.sv-dsr-fs>.sv-dsr-pair{grid-column:auto}
+.sv-dsr-fs{margin-top:14px!important}
+.sv-dsr-sec--blue.sv-dsr-pair .sv-grid-2{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.sv-dsr-sec--blue.sv-dsr-pair .sv-dsr-flabel{font-size:12px}
+.sv-dsr-pair .sv-textarea{min-height:92px}
+.sv-dsr-cta{max-width:100%}
+
+@media(max-width:900px){
+  .sv-emp-welcome .sv-welcome-meta{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+  .sv-emp-welcome .sv-welcome-meta>div:nth-child(odd){border-left:0;padding-left:0}
+}
+@media(max-width:767px){
+  .sv-emp .sv-main{max-width:100vw;overflow-x:hidden;padding-left:14px;padding-right:14px}
+  .sv-emp .sv-topbar{margin-left:-14px;margin-right:-14px;padding:10px 14px 10px 62px;box-sizing:border-box;max-width:100vw}
+  .sv-emp-topbar-title{font-size:15px}
+  .sv-emp-topbar-div{display:none}
+  .sv-emp .sv-topbar-actions{gap:6px}
+  .sv-emp-welcome.sv-welcome-card{padding:16px}
+  .sv-emp-welcome .sv-welcome-title{font-size:18px}
+  .sv-dsr-row1,.sv-dsr-fs{grid-template-columns:minmax(0,1fr)}
+  .sv-dsr-fs>.sv-dsr-pair{grid-column:1/-1}
+  .sv-dsr-sec--blue.sv-dsr-pair .sv-grid-2{grid-template-columns:minmax(0,1fr)!important}
+  .sv-dsr-row1 .sv-att{flex-wrap:wrap}
+  .sv-emp .sv-card,.sv-emp .sv-dsr-sec{max-width:100%;box-sizing:border-box}
+  .sv-emp .sv-grid-2>*,.sv-emp .sv-grid-3>*{min-width:0}
+}
+@media(max-width:767px){.sv-emp .sv-topbar{z-index:50}}

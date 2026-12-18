@@ -11,7 +11,7 @@ import { EmployeeLogin, EmployeeDashboard } from "../../components/employee";
 import LoginSuccess from "../../components/ui/LoginSuccess";
 import Pipeline from "../../components/employee/Pipeline";
 import DesignerDashboard from "../../components/designer/DesignerDashboard";
-import { getTodayStr, fmtDate, blankDsr, dsrFromExisting } from "../../utils/helpers";
+import { getTodayStr, fmtDate, blankDsr, dsrFromExisting, stripPayslipPayload } from "../../utils/helpers";
 import { supabase } from "../../utils/supabaseClient";
 import { employeeSignIn, employeeSignOut, sendPasswordReset, verifyPassword } from "../../utils/auth";
 
@@ -415,7 +415,7 @@ export default function EmployeePortal() {
     <div className={`sv-app-shell sv-emp${theme === "dark" ? " sv-dark" : ""}${sbCollapsed ? " sv-sb-collapsed" : ""}`}>
       <Sidebar
         logo={logo} brandTitle={emp.name} brandSubtitle={emp.department} brandPhoto={emp.photo}
-        theme={theme} onToggleTheme={toggleTheme}
+        theme={theme} onToggleTheme={toggleTheme} profileVariant="employee"
         nav={[
           { key: "form", label: "Daily Report", icon: <ClipboardList size={18} /> },
           { key: "pipeline", label: "Pipeline", icon: <Contact size={18} /> },
@@ -453,8 +453,8 @@ export default function EmployeePortal() {
                       <div className="sv-notif-list">
                         {count === 0 ? <div className="sv-notif-empty">🔔 You're all caught up.</div> : (
                           <>
-                            {myMsg.map((m) => (<div key={m.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">✉️ {m.text}</div></div></div>))}
-                            {myAnn.map((a) => (<div key={a.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">📢 {a.title || a.text || a.message || "Announcement"}</div></div></div>))}
+                            {myMsg.map((m) => (<div key={m.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">✉️ {stripPayslipPayload(m.text)}</div></div></div>))}
+                            {myAnn.map((a) => (<div key={a.id} className="sv-notif-card sv-notif-card--info"><span className="sv-notif-dot" /><div style={{ minWidth: 0, flex: 1 }}><div className="sv-notif-msg">📢 {a.text || a.title || a.message || "Announcement"}</div></div></div>))}
                           </>
                         )}
                       </div>

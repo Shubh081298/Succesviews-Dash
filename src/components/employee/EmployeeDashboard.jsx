@@ -181,6 +181,7 @@ export default function EmployeeDashboard({
         </div>
       ))}
 
+      {empTab === "form" && (
       <div className="sv-welcome-card sv-emp-welcome">
         <div className="sv-welcome-main">
           <Avatar emp={emp} size={64} />
@@ -196,6 +197,7 @@ export default function EmployeeDashboard({
           <div><span className="sv-welcome-meta-k">Date</span><span className="sv-welcome-meta-v">{new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span></div>
         </div>
       </div>
+      )}
 
       {empTab === "form" && (
         <div className="sv-dsr" style={{ marginTop: 14 }}>
@@ -250,7 +252,7 @@ export default function EmployeeDashboard({
                 {/* Daily Activity */}
                 <div className={`sv-dsr-sec sv-dsr-sec--blue${isOps ? "" : " sv-dsr-pair"}`} style={{ animationDelay: "90ms" }}>
                   <div className="sv-dsr-sec-head"><span className="sv-dsr-sec-ic"><Sparkles size={16} /></span>Daily Activity</div>
-                  <div className="sv-grid-2">
+                  <div className={isOps ? "sv-grid-2" : "sv-dsr-act3"}>
                     {!isOps && (
                       <label className="sv-dsr-field">
                         <span className="sv-dsr-flabel"><Mail size={14} /> Fresh Emails Sent <b>*</b></span>
@@ -267,7 +269,6 @@ export default function EmployeeDashboard({
                       <span className="sv-dsr-flabel"><Clock size={14} /> Working Hours <b>*</b></span>
                       <input type="number" min="0" step="0.5" inputMode="decimal" disabled={locked} placeholder="0" className="sv-input" value={dsrForm.workingHours} onChange={(e) => setDsrForm({ ...dsrForm, workingHours: e.target.value })} />
                     </label>
-                    {!isOps && <div />}
                   </div>
                 </div>
 
@@ -430,7 +431,7 @@ export default function EmployeeDashboard({
                 {histSearch && <button onClick={() => setHistSearch("")} style={{ padding: "6px 10px", background: "var(--bg-muted)", border: "none", borderRadius: 7, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>Clear</button>}
               </div>
             </div>
-            <div className="sv-flex-col sv-gap-2">
+            <div className="sv-flex-col sv-gap-2 sv-hist-list">
               {filteredHist.length === 0 && <p className="sv-text-muted" style={{ fontSize: 13 }}>No reports found.</p>}
               {filteredHist.map((r) => {
                 const attMeta = r.attendance === "Present" ? { bg: "#F0FDF4", bd: "#BBF7D0", fg: "#15803D", dot: "#22C55E" }
@@ -440,7 +441,7 @@ export default function EmployeeDashboard({
                   : r.status === "Under Review" ? { bg: "#EFF6FF", bd: "#BFDBFE", fg: "#1D4ED8", dot: "#3B82F6", label: "Under Review", icon: "◎" }
                   : { bg: "#FFFBEB", bd: "#FDE68A", fg: "#A16207", dot: "#F59E0B", label: "Draft", icon: "○" };
                 return (
-                  <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 14, padding: "11px 14px", background: dark ? "#1E293B" : "#FAFBFC", border: `1px solid ${dark ? "#334155" : "#EEF2F7"}`, borderRadius: 10, borderLeft: `3px solid ${stMeta.dot}`, transition: "box-shadow .15s", cursor: "default" }}
+                  <div key={r.id} className="sv-hist-row" style={{ display: "flex", alignItems: "center", gap: 14, padding: "11px 14px", background: dark ? "#1E293B" : "#FAFBFC", border: `1px solid ${dark ? "#334155" : "#EEF2F7"}`, borderRadius: 10, borderLeft: `3px solid ${stMeta.dot}`, transition: "box-shadow .15s", cursor: "default" }}
                     onMouseEnter={(e) => { e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,.06)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "none"; }}>
                     <div style={{ minWidth: 90 }}>
@@ -466,7 +467,7 @@ export default function EmployeeDashboard({
 
           <div className={cardClass} style={{ marginTop: 14 }}>
             <p className={dark ? "sv-text-white sv-font-700" : "sv-text-navy sv-font-700"} style={{ margin: "0 0 14px", fontSize: 15 }}>💰 My Payslips</p>
-            <div className="sv-flex-col sv-gap-2">
+            <div className="sv-flex-col sv-gap-2 sv-hist-list sv-hist-list--sm">
               {payslipMessages.length === 0 && <p className="sv-text-muted" style={{ fontSize: 13 }}>No payslips received yet.</p>}
               {payslipMessages.map((m) => {
                 const payload = parsePayslipPayload(m.text);

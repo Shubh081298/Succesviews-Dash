@@ -415,7 +415,7 @@ export default function EmployeePortal() {
     <div className={`sv-app-shell sv-emp${theme === "dark" ? " sv-dark" : ""}${sbCollapsed ? " sv-sb-collapsed" : ""}`}>
       <Sidebar
         logo={logo} brandTitle={emp.name} brandSubtitle={emp.department} brandPhoto={emp.photo}
-        theme={theme} onToggleTheme={toggleTheme} profileVariant="employee"
+        theme={theme} onToggleTheme={toggleTheme}
         nav={[
           { key: "form", label: "Daily Report", icon: <ClipboardList size={18} /> },
           { key: "pipeline", label: "Pipeline", icon: <Contact size={18} /> },

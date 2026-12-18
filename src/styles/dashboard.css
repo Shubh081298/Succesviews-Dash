@@ -5012,3 +5012,22 @@ html,body{overflow-x:hidden;max-width:100%}
   .sv-hist-row>div:first-child{grid-column:1/-1}
   .sv-hist-list{max-height:calc(100vh - 260px)}
 }
+
+/* ── Pipeline typography: consistent Inter scale, readable sizes ── */
+.sv-pl,.sv-pl-overlay{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;letter-spacing:0;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+.sv-pl input,.sv-pl select,.sv-pl textarea,.sv-pl button,.sv-pl-overlay input,.sv-pl-overlay select,.sv-pl-overlay textarea,.sv-pl-overlay button{font-family:inherit;font-size:14px}
+.sv-pl-card-name{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.sv-pl-card-sub{font-size:13px}
+.sv-pl-card-meta{font-size:13px}
+.sv-pl-card-foot{font-size:13px}
+.sv-pl-field{font-size:13.5px}
+.sv-pl-code{font-family:'Inter',system-ui,sans-serif;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.sv-pl [style*="font-size: 10px"],.sv-pl-overlay [style*="font-size: 10px"],
+.sv-pl [style*="font-size: 11px"],.sv-pl-overlay [style*="font-size: 11px"],
+.sv-pl [style*="font-size: 11.5px"],.sv-pl-overlay [style*="font-size: 11.5px"]{font-size:12.5px!important}
+.sv-pl [style*="font-size: 12px"],.sv-pl-overlay [style*="font-size: 12px"],
+.sv-pl [style*="font-size: 12.5px"],.sv-pl-overlay [style*="font-size: 12.5px"]{font-size:13.5px!important}
+.sv-pl [style*="font-size: 13px"],.sv-pl-overlay [style*="font-size: 13px"],
+.sv-pl [style*="font-size: 13.5px"],.sv-pl-overlay [style*="font-size: 13.5px"]{font-size:14px!important}
+.sv-pl th,.sv-pl-overlay th{font-size:12.5px;font-weight:700;letter-spacing:.02em}
+.sv-pl td,.sv-pl-overlay td{font-size:14px}

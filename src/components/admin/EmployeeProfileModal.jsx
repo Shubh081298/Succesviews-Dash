@@ -23,7 +23,7 @@ const DEPT_COLORS = {
 function dc(dept) { return DEPT_COLORS[dept] || { bg: "#F8FAFC", color: "#475569" }; }
 
 function isComplete(e) {
-  return !!(e && e.mobile && e.dob && e.personalEmail && e.address &&
+  return !!(e && e.mobile && e.dob && e.joiningDate && e.personalEmail && e.address &&
     e.bankAccount && e.bankName && e.bankIfsc && e.bankBranch && e.bankHolder);
 }
 
@@ -162,6 +162,7 @@ export default function EmployeeProfileModal({ emp, onClose, onSave }) {
                   <EField label="Employment Type" value={draft.employmentType} onChange={(v) => set("employmentType", v)} type="select" options={EMP_TYPES} />
                   <EField label="Employee Code" value={draft.code} onChange={(v) => set("code", v)} placeholder="EMP001" />
                   <EField label="Work Email" value={draft.email} onChange={(v) => set("email", v)} placeholder="work@company.com" />
+                  <EField label="Date of Joining" value={draft.joiningDate} onChange={(v) => set("joiningDate", v)} type="date" />
                   <EField label="Team Lead" value={draft.teamLead} onChange={(v) => set("teamLead", v)} placeholder="Team lead name" />
                 </div>
               </EditSection>
@@ -202,6 +203,7 @@ export default function EmployeeProfileModal({ emp, onClose, onSave }) {
                 <InfoRow icon={<Briefcase size={12} color="#64748B" />} label="Designation" value={emp.department} />
                 <InfoRow icon={<BadgeCheck size={12} color="#64748B" />} label="Employment Type" value={emp.employmentType} />
                 <InfoRow icon={<span style={{ fontSize: 11 }}>#</span>} label="Employee Code" value={emp.code} />
+                <InfoRow icon={<Calendar size={12} color="#64748B" />} label="Date of Joining" value={emp.joiningDate} />
                 <InfoRow icon={<Mail size={12} color="#64748B" />} label="Work Email" value={emp.email} />
                 <InfoRow icon={<User size={12} color="#64748B" />} label="Team Lead" value={emp.teamLead} />
               </Section>

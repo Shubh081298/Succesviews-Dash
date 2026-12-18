@@ -14,7 +14,7 @@ const EMP_TYPES = ["Full-Time", "Freelancer", "Part-Time", "Intern", "Contractor
 
 function genId() { return "EMP" + Date.now().toString(36).toUpperCase(); }
 
-const EMPTY = { name: "", gender: "", department: "", employmentType: "Full-Time", personalEmail: "", email: "", password: "1234" };
+const EMPTY = { name: "", gender: "", department: "", employmentType: "Full-Time", joiningDate: "", personalEmail: "", email: "", password: "1234" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AddEmployeeModal({ onClose, onAdded }) {
@@ -26,7 +26,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
   const pEmail = form.personalEmail.trim();
   const dupEmail = pEmail && employees.some((e) => [e.personalEmail, e.email].some((x) => x && x.toLowerCase() === pEmail.toLowerCase()));
-  const requiredOk = form.name.trim() && form.gender && form.department && EMAIL_RE.test(pEmail) && !dupEmail && form.password;
+  const requiredOk = form.name.trim() && form.gender && form.department && form.joiningDate && EMAIL_RE.test(pEmail) && !dupEmail && form.password;
 
   const handleSave = async () => {
     setSaving(true);
@@ -75,10 +75,17 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
               <div style={G2}>
                 <Field label="Designation *" value={form.department} onChange={(v) => set("department", v)} type="select" options={DEPARTMENTS} />
                 <Field label="Employment Type" value={form.employmentType} onChange={(v) => set("employmentType", v)} type="select" options={EMP_TYPES} />
-                <Field label="Personal Email *" type="email" value={form.personalEmail} onChange={(v) => set("personalEmail", v)} placeholder="name@gmail.com" hint="employee's login ID" style={{ gridColumn: "1 / -1" }} />
+                <Field label="Date of Joining *" type="date" value={form.joiningDate} onChange={(v) => set("joiningDate", v)} />
+                <Field label="Work Email" value={form.email} onChange={(v) => set("email", v)} placeholder="work@company.com (optional)" />
+              </div>
+            </SBlock>
+
+            {/* Login */}
+            <SBlock icon={<User size={14} />} color="#7C3AED" title="Employee Login">
+              <div style={G2}>
+                <Field label="Personal Email *" type="email" value={form.personalEmail} onChange={(v) => set("personalEmail", v)} placeholder="name@gmail.com" hint="login ID" />
+                <Field label="Default Password *" value={form.password} onChange={(v) => set("password", v)} placeholder="1234" hint="employee should change it" />
                 {dupEmail && <div style={{ gridColumn: "1 / -1", fontSize: 11.5, color: "#DC2626" }}>This email is already used by another employee.</div>}
-                <Field label="Work Email" value={form.email} onChange={(v) => set("email", v)} placeholder="work@company.com (optional)" style={{ gridColumn: "1 / -1" }} />
-                <Field label="Default Password *" value={form.password} onChange={(v) => set("password", v)} placeholder="1234" hint="login password · employee should change after first login" style={{ gridColumn: "1 / -1" }} />
               </div>
             </SBlock>
 
@@ -93,7 +100,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
               <p style={{ margin: "5px 0 0", fontSize: 13, color: "#64748B" }}>Review before saving.</p>
             </div>
             <div style={{ width: "100%", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
-              {[["Full Name", form.name], ["Gender", form.gender], ["Designation", form.department], ["Employment Type", form.employmentType], ["Login Email", pEmail], ["Work Email", form.email || "—"], ["Password", form.password]].map(([k, v]) => (
+              {[["Full Name", form.name], ["Gender", form.gender], ["Designation", form.department], ["Employment Type", form.employmentType], ["Date of Joining", form.joiningDate], ["Login Email", pEmail], ["Work Email", form.email || "—"], ["Password", form.password]].map(([k, v]) => (
                 <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span style={{ color: "#64748B" }}>{k}</span>
                   <span style={{ color: "#0F172A", fontWeight: 600 }}>{v}</span>
@@ -133,7 +140,7 @@ export default function AddEmployeeModal({ onClose, onAdded }) {
   );
 }
 
-const G2 = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 16px" };
+const G2 = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px 16px", alignItems: "start" };
 
 function SBlock({ icon, color, title, children }) {
   return (

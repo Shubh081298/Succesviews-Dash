@@ -163,7 +163,7 @@ export function AppDataProvider({ children }) {
     // yet, fall back to the legacy column set so the app never breaks.
     let { data, error } = await supabase
       .from("employees")
-      .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
+      .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, joining_date, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
       .order("created_at");
     if (error && /status|terminated_/i.test(error.message || "")) {
       ({ data, error } = await supabase
@@ -735,6 +735,7 @@ export function AppDataProvider({ children }) {
       // Extended profile fields
       gender: e.gender || "",
       dob: e.dob || "",
+      joiningDate: e.joining_date || "",
       personalEmail: e.personal_email || "",
       mobile: e.mobile || "",
       employmentType: e.employment_type || "Full-Time",
@@ -788,6 +789,7 @@ export function AppDataProvider({ children }) {
           photo: e.photo || "", team_lead: e.teamLead || "", email: e.email || "",
           gender: e.gender || "",
           dob: e.dob || "",
+          joining_date: e.joiningDate || null,
           personal_email: e.personalEmail || "",
           mobile: e.mobile || "",
           employment_type: e.employmentType || "Full-Time",
@@ -829,6 +831,7 @@ export function AppDataProvider({ children }) {
         team_lead: emp.teamLead || "", email: emp.email || "", password_hash,
         gender: emp.gender || "",
         dob: emp.dob || "",
+        joining_date: emp.joiningDate || null,
         personal_email: emp.personalEmail || "",
         mobile: emp.mobile || "",
         employment_type: emp.employmentType || "Full-Time",
@@ -840,7 +843,7 @@ export function AppDataProvider({ children }) {
         bank_holder: emp.bankHolder || "",
         bank_upi: emp.bankUpi || "",
       })
-      .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
+      .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, joining_date, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
       .single();
     if (!error && data) {
       setEmployees((prev) => [...prev, normalizeEmployee(data)]);
@@ -940,6 +943,7 @@ export function AppDataProvider({ children }) {
         photo: emp.photo || "", team_lead: emp.teamLead || "", email: emp.email || "",
         gender: emp.gender || "",
         dob: emp.dob || "",
+        joining_date: emp.joiningDate || null,
         personal_email: emp.personalEmail || "",
         mobile: emp.mobile || "",
         employment_type: emp.employmentType || "Full-Time",

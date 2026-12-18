@@ -117,7 +117,7 @@ export default function EmployeePortal() {
     if (!found) {
       try {
         const { data } = await supabase.from("employees")
-          .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
+          .select("id, name, department, code, photo, team_lead, email, assigned_ids, status, terminated_at, terminated_reason, terminated_by, gender, dob, joining_date, personal_email, mobile, employment_type, address, bank_account, bank_name, bank_ifsc, bank_branch, bank_holder, bank_upi")
           .or(lookupId ? `id.eq.${lookupId}` : `email.ilike.${safeMail},personal_email.ilike.${safeMail}`).limit(1).maybeSingle();
         if (data) found = {
           id: data.id, name: data.name, department: data.department, code: data.code, photo: data.photo || "",
@@ -125,7 +125,7 @@ export default function EmployeePortal() {
           assignedIds: Array.isArray(data.assigned_ids) ? data.assigned_ids : [],
           status: data.status === "terminated" ? "terminated" : "active",
           terminatedAt: data.terminated_at || null, terminatedReason: data.terminated_reason || "", terminatedBy: data.terminated_by || "",
-          gender: data.gender || "", dob: data.dob || "", personalEmail: data.personal_email || "",
+          gender: data.gender || "", dob: data.dob || "", joiningDate: data.joining_date || "", personalEmail: data.personal_email || "",
           mobile: data.mobile || "", employmentType: data.employment_type || "Full-Time",
           address: data.address || "", bankAccount: data.bank_account || "",
           bankName: data.bank_name || "", bankIfsc: data.bank_ifsc || "", bankBranch: data.bank_branch || "", bankHolder: data.bank_holder || "",
@@ -300,6 +300,15 @@ export default function EmployeePortal() {
     e.bankHolder && e.bankAccount && e.bankName && e.bankIfsc && e.bankBranch
   );
   const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
+  // Mandatory dates: Date of Birth + Date of Joining. If either is missing the popup
+  // comes back every 10 seconds (after "Remind me later") until both are saved.
+  const needsDates = !!emp && (!emp.dob || !emp.joiningDate);
+  const [datesSnoozed, setDatesSnoozed] = useState(false);
+  useEffect(() => {
+    if (!datesSnoozed) return undefined;
+    const t = setTimeout(() => setDatesSnoozed(false), 10000);
+    return () => clearTimeout(t);
+  }, [datesSnoozed]);
 
   const handleUpdateProfile = async (fields) => {
     if (!emp) return;
@@ -416,7 +425,10 @@ export default function EmployeePortal() {
       />
       <main className="sv-main">
         {/* Profile completion popup */}
-        {emp && !isProfileComplete(emp) && !profileBannerDismissed && (
+        {emp && needsDates && !datesSnoozed && (
+          <MandatoryDatesPopup emp={emp} onSave={handleUpdateProfile} onLater={() => setDatesSnoozed(true)} />
+        )}
+        {emp && !needsDates && !isProfileComplete(emp) && !profileBannerDismissed && (
           <div style={{ position: "fixed", inset: 0, zIndex: 9990, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(15,23,42,.5)", backdropFilter: "blur(3px)" }}>
             <div style={{ background: "#fff", borderRadius: 18, width: "min(94vw,480px)", boxShadow: "0 20px 50px rgba(15,23,42,.18)", overflow: "hidden" }}>
               <div style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)", padding: "28px 28px 22px", textAlign: "center" }}>
@@ -490,6 +502,61 @@ export default function EmployeePortal() {
         />
         )}
       </main>
+    </div>
+  );
+}
+
+
+/* ── Mandatory dates popup (Date of Birth + Date of Joining) ─────────── */
+function MandatoryDatesPopup({ emp, onSave, onLater }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [dob, setDob] = useState(emp.dob || "");
+  const [joining, setJoining] = useState(emp.joiningDate || "");
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+  const dobLocked = !!emp.dob;
+  const joinLocked = !!emp.joiningDate;
+  const label = { display: "block", fontSize: 12, fontWeight: 700, color: "#475569", marginBottom: 5 };
+  const lockedBox = { padding: "10px 12px", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 10, fontSize: 13.5, fontWeight: 600, color: "#15803D" };
+
+  const submit = async () => {
+    if (!dob) { setErr("Please enter your Date of Birth."); return; }
+    if (!joining) { setErr("Please enter your Date of Joining."); return; }
+    if (dob > today) { setErr("Date of Birth cannot be in the future."); return; }
+    if (dob >= joining) { setErr("Date of Joining must be after your Date of Birth."); return; }
+    setErr(""); setSaving(true);
+    await onSave({ dob, joiningDate: joining });
+    setSaving(false);
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 9995, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(15,23,42,.55)", backdropFilter: "blur(3px)" }}>
+      <div style={{ background: "#fff", borderRadius: 18, width: "min(100%, 460px)", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 20px 50px rgba(15,23,42,.22)" }}>
+        <div style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)", padding: "22px 24px", textAlign: "center" }}>
+          <div style={{ fontSize: 30, lineHeight: 1 }}>📅</div>
+          <h3 style={{ margin: "8px 0 4px", fontSize: 18, fontWeight: 700, color: "#fff" }}>Two quick details needed</h3>
+          <p style={{ margin: 0, fontSize: 13, color: "rgba(255,255,255,.85)" }}>Please add your Date of Birth and Date of Joining. These are mandatory.</p>
+        </div>
+        <div style={{ padding: "20px 24px 22px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <div>
+            <label style={label}>Date of Birth *</label>
+            {dobLocked ? <div style={lockedBox}>✓ {emp.dob}</div>
+              : <input type="date" className="sv-input" value={dob} max={today} onChange={(e) => setDob(e.target.value)} style={{ width: "100%", boxSizing: "border-box" }} />}
+          </div>
+          <div>
+            <label style={label}>Date of Joining *</label>
+            {joinLocked ? <div style={lockedBox}>✓ {emp.joiningDate}</div>
+              : <input type="date" className="sv-input" value={joining} onChange={(e) => setJoining(e.target.value)} style={{ width: "100%", boxSizing: "border-box" }} />}
+            {!joinLocked && <div style={{ fontSize: 11.5, color: "#94A3B8", marginTop: 5 }}>Your first working day at SuccessViews.</div>}
+          </div>
+          {err && <div style={{ fontSize: 12.5, color: "#DC2626", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, padding: "8px 12px" }}>{err}</div>}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button onClick={submit} disabled={saving} style={{ flex: "1 1 160px", background: saving ? "#93C5FD" : "#2563EB", color: "#fff", border: "none", borderRadius: 10, padding: "11px 0", fontSize: 14, fontWeight: 700, cursor: saving ? "default" : "pointer" }}>{saving ? "Saving…" : "Save details"}</button>
+            <button onClick={onLater} style={{ flex: "0 0 auto", padding: "11px 16px", background: "#F1F5F9", border: "none", borderRadius: 10, fontSize: 13, color: "#64748B", cursor: "pointer" }}>Remind me later</button>
+          </div>
+          <div style={{ fontSize: 11.5, color: "#94A3B8", textAlign: "center" }}>This reminder returns every 10 seconds until both dates are saved.</div>
+        </div>
+      </div>
     </div>
   );
 }

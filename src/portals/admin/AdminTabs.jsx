@@ -1890,14 +1890,14 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
     { icon: <Globe2 size={16} />, label: "Domains", value: (domains || []).length, color: "#22C55E" },
   ];
   const SETTINGS_NAV = [
-    { id: "team", icon: <Users size={16} />, label: "Team", desc: "Manage employees and profiles" },
-    { id: "former", icon: <UserX size={16} />, label: "Former Staff", desc: "Terminated employees archive" },
-    { id: "security", icon: <ShieldCheck size={16} />, label: "Security", desc: "Admin password management" },
-    { id: "branding", icon: <ImageIcon size={16} />, label: "Branding", desc: "Company logo and identity" },
-    { id: "greeting", icon: <Megaphone size={16} />, label: "Greeting", desc: "Employee welcome message" },
-    { id: "targets", icon: <Target size={16} />, label: "Targets", desc: "Daily performance goals" },
-    { id: "messages", icon: <MessageSquare size={16} />, label: "Messages", desc: "Direct employee messaging" },
-    { id: "domains", icon: <Globe2 size={16} />, label: "Domains", desc: "Pipeline domain management" },
+    { id: "team", icon: <Users size={18} />, label: "Team", desc: "Manage employees and profiles", cls: "sv-nav-team" },
+    { id: "former", icon: <UserX size={18} />, label: "Former Staff", desc: "Terminated employees archive", cls: "sv-nav-former" },
+    { id: "security", icon: <ShieldCheck size={18} />, label: "Security", desc: "Admin password management", cls: "sv-nav-security" },
+    { id: "branding", icon: <ImageIcon size={18} />, label: "Branding", desc: "Company logo and identity", cls: "sv-nav-branding" },
+    { id: "greeting", icon: <Megaphone size={18} />, label: "Greeting", desc: "Employee welcome message", cls: "sv-nav-greeting" },
+    { id: "targets", icon: <Target size={18} />, label: "Targets", desc: "Daily performance goals", cls: "sv-nav-targets" },
+    { id: "messages", icon: <MessageSquare size={18} />, label: "Messages", desc: "Direct employee messaging", cls: "sv-nav-messages" },
+    { id: "domains", icon: <Globe2 size={18} />, label: "Domains", desc: "Pipeline domain management", cls: "sv-nav-domains" },
   ];
   const SecHead = ({ icon, color = "#2563EB", bg, title, desc }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid #F1F5F9" }}>
@@ -1925,9 +1925,9 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
       <div className="sv-settings-stats-strip">
         {stats.map((s) => (
           <div key={s.label} className="sv-settings-stat-chip">
-            <span className="sv-settings-stat-dot" style={{ background: s.color }}>{s.icon}</span>
-            <b style={{ fontSize: 15, fontWeight: 800, color: "var(--c-text, #0F172A)" }}>{s.value}</b>
-            <span style={{ fontSize: 11, color: "#64748B" }}>{s.label}</span>
+            <span className="sv-settings-stat-dot" style={{ background: s.color }}></span>
+            <span className="sv-settings-stat-value">{s.value}</span>
+            <span className="sv-settings-stat-label">{s.label}</span>
           </div>
         ))}
       </div>
@@ -1935,8 +1935,9 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
       {/* ── Sidebar + Content ── */}
       <div className="sv-settings-layout">
         <aside className="sv-settings-sidebar">
+          <div className="sv-settings-sidebar-title">Configuration</div>
           {SETTINGS_NAV.map((item) => (
-            <button key={item.id} className={`sv-settings-nav-btn${activeSection === item.id ? " active" : ""}`} onClick={() => setActiveSection(item.id)}>
+            <button key={item.id} className={`sv-settings-nav-btn ${item.cls}${activeSection === item.id ? " active" : ""}`} onClick={() => setActiveSection(item.id)}>
               <span className="sv-settings-nav-icon">{item.icon}</span>
               <span className="sv-settings-nav-text">
                 <span className="sv-settings-nav-label">{item.label}</span>

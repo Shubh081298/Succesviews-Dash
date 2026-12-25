@@ -17,7 +17,7 @@ import { employeeSignIn, employeeSignOut, sendPasswordReset, verifyPassword } fr
 
 export default function EmployeePortal() {
   const {
-    employees, saveEmployees, assignEmployeeIds, updateEmployee,
+    employees, saveEmployees, assignEmployeeIds, updateEmployee, greetingMessage,
     submissions, saveSubs, upsertSubmission,
     bankDetails, saveBankDetails,
     leaves, saveLeaves, addLeave, cancelLeave, attendanceOverrides,
@@ -549,6 +549,7 @@ export default function EmployeePortal() {
           onSaveAssignedIds={saveMyAssignedIds}
           bankDetails={bankDetails} onSaveBank={saveBankDetails}
           employees={employees} draftSavedAt={draftSavedAt}
+          greetingMessage={greetingMessage}
           logo={logo}
           onUpdateProfile={handleUpdateProfile}
         />

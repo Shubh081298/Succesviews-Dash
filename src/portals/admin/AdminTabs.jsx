@@ -1818,7 +1818,7 @@ export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave
  * SettingsTab — employee management (incl. email), two-step admin
  * password, messaging, targets, branding, website list.
  * ──────────────────────────────────────────────────────────────*/
-export function SettingsTab({ employees, setEmployees, submissions = [], departments = [], freelancers = [], teamMeta = {}, onUpdateEmp, onDeleteEmp, onResetPwd, onTerminateEmp, onReactivateEmp, newEmp, setNewEmp, addEmployeeQuick, newEmpEmail, setNewEmpEmail, newEmpPwd, setNewEmpPwd, adminPwd, setAdminPwd, msgEmpId, setMsgEmpId, msgText, setMsgText, sendMessage, messages, deleteMessage, targets, setTargets, logo, onLogoChange, onLogoRemove, websites, newWebsite, setNewWebsite, addWebsite, removeWebsite, domains = [], addDomain, updateDomain, deleteDomain, pushNotification, showToast, editMode = false, setEditMode, settingsPwd = "Settings@123", setSettingsPwd }) {
+export function SettingsTab({ employees, setEmployees, submissions = [], departments = [], freelancers = [], teamMeta = {}, onUpdateEmp, onDeleteEmp, onResetPwd, onTerminateEmp, onReactivateEmp, newEmp, setNewEmp, addEmployeeQuick, newEmpEmail, setNewEmpEmail, newEmpPwd, setNewEmpPwd, adminPwd, setAdminPwd, msgEmpId, setMsgEmpId, msgText, setMsgText, sendMessage, messages, deleteMessage, targets, setTargets, logo, onLogoChange, onLogoRemove, websites, newWebsite, setNewWebsite, addWebsite, removeWebsite, domains = [], addDomain, updateDomain, deleteDomain, pushNotification, showToast, editMode = false, setEditMode, settingsPwd = "Settings@123", setSettingsPwd, greetingMessage = "", saveGreetingMessage }) {
   // Live roster vs. former staff. The `employees` prop is the FULL list; the
   // active roster / KPI counts use only active staff, and terminated employees
   // move to the Former Employees section (their data is preserved).
@@ -1835,6 +1835,7 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [unlockPwd, setUnlockPwd] = useState("");
   const [tDraft, setTDraft] = useState(() => ({ ...(targets || {}) }));
+  const [greetDraft, setGreetDraft] = useState(greetingMessage || "");
 
   const doInlineUnlock = () => {
     if (unlockPwd === settingsPwd) { setEditMode && setEditMode(true); setUnlockOpen(false); setUnlockPwd(""); showToast("Settings unlocked.", "success"); }
@@ -1993,6 +1994,27 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
               {logo && <button className="sv-btn sv-btn--sm sv-btn--outline" style={{ color: "#DC2626", borderColor: "#FCA5A5", fontSize: 12 }} onClick={onLogoRemove} disabled={!editMode}>Remove</button>}
               <p style={{ margin: 0, fontSize: 11, color: "#94A3B8", lineHeight: 1.5 }}>PNG, JPG or SVG<br />Recommended 200×60 px</p>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Greeting Message ────────────────────────── */}
+      <div className="sv-card" style={{ marginBottom: 16 }}>
+        <SecHead icon={<Megaphone size={16} />} color="#7C3AED" bg="#7C3AED18" title="Employee Greeting Message" desc="Custom message shown on the employee welcome card instead of the default" />
+        {lockHint()}
+        <div style={{ marginTop: 10 }}>
+          <textarea
+            value={greetDraft}
+            onChange={(e) => setGreetDraft(e.target.value)}
+            disabled={!editMode}
+            placeholder="Let's keep up the great work. Please submit your daily report."
+            rows={2}
+            style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1.5px solid #E2E8F0", fontSize: 13.5, fontFamily: "inherit", resize: "vertical", background: editMode ? "#fff" : "#F8FAFC", color: "#1E293B", lineHeight: 1.5 }}
+          />
+          <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
+            <button className="sv-btn sv-btn--sm sv-btn--primary" disabled={!editMode || greetDraft === greetingMessage} onClick={() => { saveGreetingMessage(greetDraft); showToast("Greeting message updated!", "success"); }}>Save</button>
+            {greetDraft && <button className="sv-btn sv-btn--sm sv-btn--outline" disabled={!editMode} onClick={() => { setGreetDraft(""); saveGreetingMessage(""); showToast("Greeting reset to default.", "info"); }} style={{ fontSize: 12 }}>Reset to default</button>}
+            <span style={{ fontSize: 11, color: "#94A3B8", marginLeft: "auto" }}>Leave blank for default message</span>
           </div>
         </div>
       </div>

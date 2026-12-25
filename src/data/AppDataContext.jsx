@@ -47,6 +47,7 @@ export function AppDataProvider({ children }) {
   const [adminEmail, setAdminEmailState]    = useState("");
   const [teamAccessEmail, setTeamAccessEmail] = useState(""); // shared admin access-key account
   const [settingsPwd, setSettingsPwdState]  = useState("Settings@123");
+  const [greetingMessage, setGreetingMessage] = useState("");  // admin-editable greeting for employee welcome card
   const [toast, setToast]                   = useState(null);
   const [notifications, setNotifications]   = useState([]);
   // ── Pipeline (Employee CRM) — additive; feeds the existing submissions rollup ──
@@ -713,6 +714,7 @@ export function AppDataProvider({ children }) {
         }
         // admin_password is verified server-side (admin_login RPC); never loaded to the client.
         if (row.key === "admin_email") setAdminEmailState(row.value || "");
+        if (row.key === "greeting_message") setGreetingMessage(row.value || "");
         if (row.key === "team_access_email") setTeamAccessEmail(row.value || "");
       });
     }
@@ -1772,6 +1774,12 @@ export function AppDataProvider({ children }) {
   const activeEmployees = employees.filter((e) => e.status !== "terminated");
   const formerEmployees = employees.filter((e) => e.status === "terminated");
 
+  async function saveGreetingMessage(msg) {
+    setGreetingMessage(msg);
+    await supabase.from("settings")
+      .upsert({ key: "greeting_message", value: msg }, { onConflict: "key" });
+  }
+
   const value = {
     loading,
     theme, toggleTheme,
@@ -1806,6 +1814,7 @@ export function AppDataProvider({ children }) {
     adminPwd, setAdminPwd,
     adminEmail, setAdminEmail, teamAccessEmail,
     settingsPwd, setSettingsPwd,
+    greetingMessage, saveGreetingMessage,
     toast, showToast,
     notifications, pushNotification, markNotificationRead, markAllNotificationsRead, clearNotifications,
   };

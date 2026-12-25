@@ -8,7 +8,7 @@ import {
   blankLead, blankContractOrder, blankFollowup, blankCall, blankSale, blankPayment,
 } from "../../utils/helpers.js";
 import { ATTENDANCE, CURRENCIES, DOMAINS, BLUE } from "../../utils/constants.js";
-import { Mail, Send, Clock, Globe2, ClipboardList, Megaphone, CheckCircle2, XCircle, Info, CalendarDays, Sparkles, CheckCheck } from "lucide-react";
+import { Mail, Send, Clock, Globe2, ClipboardList, Megaphone, CheckCircle2, XCircle, Info, CalendarDays, Sparkles, CheckCheck, Cake, Gift, Star } from "lucide-react";
 
 // Brand icons aren't in this lucide version — small inline SVGs (with brand colours).
 const FbIcon = ({ size = 16 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12a12 12 0 1 0-13.87 11.85v-8.38H7.08V12h3.05V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.68.23 2.68.23v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12z"/></svg>);
@@ -65,6 +65,7 @@ export default function EmployeeDashboard({
   onUpdatePhoto, employees = [], logo = "", onSaveAssignedIds,
   bankDetails = {}, onSaveBank, domains = [],
   onUpdateProfile, allLeaves = [], attendanceOverrides = [],
+  greetingMessage = "",
 }) {
   const today = getTodayStr();
   const dark = theme === "dark";
@@ -87,6 +88,39 @@ export default function EmployeeDashboard({
   const locked = dsrDate !== today && daysDiff(dsrDate) > 2;
   const isOps = emp.department === "Operations";
   const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Welcome back"; };
+
+  // ── Birthday / Anniversary / Weekday helpers ──
+  const todayDate = new Date();
+  const todayM = todayDate.getMonth() + 1;
+  const todayD = todayDate.getDate();
+  const dayOfWeek = todayDate.toLocaleDateString("en-US", { weekday: "long" });
+  const isBirthday = (() => {
+    if (!emp.dob) return false;
+    const [, m, d] = emp.dob.split("-").map(Number);
+    return m === todayM && d === todayD;
+  })();
+  const workAnniversary = (() => {
+    const jd = emp.joiningDate || emp.joining_date;
+    if (!jd) return null;
+    const [y, m, d] = jd.split("-").map(Number);
+    if (m === todayM && d === todayD && y < todayDate.getFullYear()) {
+      return todayDate.getFullYear() - y;
+    }
+    return null;
+  })();
+
+  // Weekday motivational tips
+  const weekdayTips = {
+    Monday: "Start the week strong — set your top 3 priorities!",
+    Tuesday: "Keep the momentum going. Follow up on pending tasks.",
+    Wednesday: "Midweek check-in — are you on track for your goals?",
+    Thursday: "Almost there! Wrap up key deliverables today.",
+    Friday: "Finish strong and prep for next week. Great job!",
+    Saturday: "Weekend mode — recharge and reflect.",
+    Sunday: "Rest up — a fresh week starts tomorrow!",
+  };
+  const weekdayTip = weekdayTips[dayOfWeek] || "";
+
   const isSales = emp.department === "Sales";
   const richDept = isSales || isOps;
 
@@ -187,9 +221,31 @@ export default function EmployeeDashboard({
           <Avatar emp={emp} size={64} />
           <div>
             <h1 className="sv-welcome-title">{greet()}, {emp.name.split(" ")[0]}! 👋</h1>
-            <p className="sv-welcome-msg">Let's keep up the great work. Please submit your daily report.</p>
+            <p className="sv-welcome-msg">{greetingMessage || "Let's keep up the great work. Please submit your daily report."}</p>
           </div>
         </div>
+
+        {/* Birthday / Anniversary / Weekday badges */}
+        {(isBirthday || workAnniversary || weekdayTip) && (
+          <div className="sv-welcome-badges">
+            {isBirthday && (
+              <div className="sv-welcome-badge sv-badge-birthday">
+                <Cake size={16} /> Happy Birthday, {emp.name.split(" ")[0]}! 🎂
+              </div>
+            )}
+            {workAnniversary && (
+              <div className="sv-welcome-badge sv-badge-anniversary">
+                <Gift size={16} /> {workAnniversary} year{workAnniversary > 1 ? "s" : ""} at SuccessViews — Happy Work Anniversary! 🎉
+              </div>
+            )}
+            {!isBirthday && !workAnniversary && weekdayTip && (
+              <div className="sv-welcome-badge sv-badge-weekday">
+                <Star size={16} /> {dayOfWeek}: {weekdayTip}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="sv-welcome-meta">
           <div><span className="sv-welcome-meta-k">Department</span><span className="sv-welcome-meta-v">{emp.department || "—"}</span></div>
           <div><span className="sv-welcome-meta-k">Email</span><span className="sv-welcome-meta-v">{emp.email || emp.personalEmail || "—"}</span></div>

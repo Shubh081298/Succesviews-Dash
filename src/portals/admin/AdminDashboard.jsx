@@ -47,6 +47,7 @@ export default function AdminDashboard() {
     logo, onLogoChange, onLogoRemove,
     adminPwd, setAdminPwd,
     settingsPwd, setSettingsPwd,
+    greetingMessage, saveGreetingMessage,
     theme, toggleTheme,
     pipelineClients, pipelineStatuses, pipelineFollowups, pipelineSales, pipelinePayments, pipelineContracts, pipelineNotes, pipelineHistory, softDeletePipelineClient, restorePipelineClient, hardDeletePipelineClient, updatePipelineClient, uploadPipelineFile, addPipelineClient, addPipelinePayment, updatePipelinePayment, deletePipelinePayment,
     showToast, pushNotification, notifications, markNotificationRead, markAllNotificationsRead, clearNotifications, logAudit,
@@ -554,6 +555,7 @@ export default function AdminDashboard() {
             removeWebsite={(w) => saveWebsites(websites.filter((x) => x !== w))}
             domains={domains} addDomain={addDomain} updateDomain={updateDomain} deleteDomain={deleteDomain}
             pushNotification={pushNotification} showToast={showToast}
+            greetingMessage={greetingMessage} saveGreetingMessage={saveGreetingMessage}
           />
         )}
       </main>

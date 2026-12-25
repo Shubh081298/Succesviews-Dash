@@ -1836,6 +1836,7 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
   const [unlockPwd, setUnlockPwd] = useState("");
   const [tDraft, setTDraft] = useState(() => ({ ...(targets || {}) }));
   const [greetDraft, setGreetDraft] = useState(greetingMessage || "");
+  const [activeSection, setActiveSection] = useState("team");
 
   const doInlineUnlock = () => {
     if (unlockPwd === settingsPwd) { setEditMode && setEditMode(true); setUnlockOpen(false); setUnlockPwd(""); showToast("Settings unlocked.", "success"); }
@@ -1888,13 +1889,16 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
     { icon: <BriefcaseIcon size={16} />, label: "Freelancers", value: (freelancers || []).length, color: "#F59E0B" },
     { icon: <Globe2 size={16} />, label: "Domains", value: (domains || []).length, color: "#22C55E" },
   ];
-  const SHORTCUTS = [
-    { label: "Employees", id: "sv-s-emp" }, { label: "Former", id: "sv-s-former" },
-    { label: "Security", id: "sv-s-security" }, { label: "Branding", id: "sv-s-branding" },
-    { label: "Targets", id: "sv-s-targets" }, { label: "Messages", id: "sv-s-messages" },
-    { label: "Domains", id: "sv-s-domains" },
+  const SETTINGS_NAV = [
+    { id: "team", icon: <Users size={16} />, label: "Team", desc: "Manage employees and profiles" },
+    { id: "former", icon: <UserX size={16} />, label: "Former Staff", desc: "Terminated employees archive" },
+    { id: "security", icon: <ShieldCheck size={16} />, label: "Security", desc: "Admin password management" },
+    { id: "branding", icon: <ImageIcon size={16} />, label: "Branding", desc: "Company logo and identity" },
+    { id: "greeting", icon: <Megaphone size={16} />, label: "Greeting", desc: "Employee welcome message" },
+    { id: "targets", icon: <Target size={16} />, label: "Targets", desc: "Daily performance goals" },
+    { id: "messages", icon: <MessageSquare size={16} />, label: "Messages", desc: "Direct employee messaging" },
+    { id: "domains", icon: <Globe2 size={16} />, label: "Domains", desc: "Pipeline domain management" },
   ];
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const SecHead = ({ icon, color = "#2563EB", bg, title, desc }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid #F1F5F9" }}>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 9, background: bg || `${color}18`, color, flexShrink: 0 }}>{icon}</span>
@@ -1907,228 +1911,236 @@ export function SettingsTab({ employees, setEmployees, submissions = [], departm
 
   return (
     <>
-    <div className="sv-tab">
-
-      {/* ── Page header ──────────────────────────────────────── */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 18, flexWrap: "wrap" }}>
+    <div className="sv-tab sv-settings-saas">
+      {/* ── Top bar ── */}
+      <div className="sv-settings-topbar">
         <div>
           <h2 className="sv-tab-title" style={{ margin: 0 }}>Settings</h2>
-          <p style={{ margin: "3px 0 0", fontSize: 13, color: "#64748B" }}>Manage employees, security, branding, targets and workspace configuration.</p>
+          <p style={{ margin: "3px 0 0", fontSize: 13, color: "#64748B" }}>Workspace configuration and team management</p>
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 4 }}>
-          {SHORTCUTS.map(({ label, id }) => (
-            <button key={id} className="sv-settings-shortcut" onClick={() => scrollTo(id)}
-              style={{ display: "inline-flex", alignItems: "center", padding: "5px 11px", borderRadius: 6, border: "1px solid #E2E8F0", background: "#F8FAFC", color: "#475569", fontSize: 11.5, fontWeight: 500, cursor: "pointer", transition: "all .15s", lineHeight: 1 }}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SettingsLockBar editMode={editMode} setEditMode={setEditMode} settingsPwd={settingsPwd} setSettingsPwd={setSettingsPwd} showToast={showToast} />
       </div>
 
-      {/* ── Summary stats ────────────────────────────────────── */}
-      <div className="sv-settings-stats" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10, marginBottom: 16 }}>
+      {/* ── Stats strip ── */}
+      <div className="sv-settings-stats-strip">
         {stats.map((s) => (
-          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", background: "var(--c-surface, #fff)", border: "1px solid var(--c-border, #E9EEF4)", borderRadius: 12, boxShadow: "0 1px 3px rgba(15,23,42,.04)" }}>
-            <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: 8, background: `${s.color}18`, color: s.color, flexShrink: 0 }}>{s.icon}</span>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--c-text, #0F172A)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{s.value}</div>
-              <div style={{ fontSize: 10.5, color: "#64748B", fontWeight: 500, marginTop: 2, whiteSpace: "nowrap" }}>{s.label}</div>
-            </div>
+          <div key={s.label} className="sv-settings-stat-chip">
+            <span className="sv-settings-stat-dot" style={{ background: s.color }}>{s.icon}</span>
+            <b style={{ fontSize: 15, fontWeight: 800, color: "var(--c-text, #0F172A)" }}>{s.value}</b>
+            <span style={{ fontSize: 11, color: "#64748B" }}>{s.label}</span>
           </div>
         ))}
       </div>
 
-      {/* ── Settings lock bar ─────────────────────────────────── */}
-      <SettingsLockBar editMode={editMode} setEditMode={setEditMode} settingsPwd={settingsPwd} setSettingsPwd={setSettingsPwd} showToast={showToast} />
-
-      {/* ── Row 1: People ─────────────────────────────────────── */}
-      <div className="sv-grid-2 sv-gap-md" style={{ marginBottom: 16 }}>
-        <div id="sv-s-emp" className="sv-card">
-          <SecHead icon={<Users size={16} />} title="Employee Management" desc="Add employees and manage their profiles" />
-          <div style={{ marginBottom: 14 }}>
-            <button className="sv-btn sv-btn--primary" onClick={() => setAddEmpOpen(true)} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, padding: "9px 18px" }}>
-              <UserPlus size={15} /> Add Employee
+      {/* ── Sidebar + Content ── */}
+      <div className="sv-settings-layout">
+        <aside className="sv-settings-sidebar">
+          {SETTINGS_NAV.map((item) => (
+            <button key={item.id} className={`sv-settings-nav-btn${activeSection === item.id ? " active" : ""}`} onClick={() => setActiveSection(item.id)}>
+              <span className="sv-settings-nav-icon">{item.icon}</span>
+              <span className="sv-settings-nav-text">
+                <span className="sv-settings-nav-label">{item.label}</span>
+                <span className="sv-settings-nav-desc">{item.desc}</span>
+              </span>
             </button>
-          </div>
-          <EmployeeListCompact employees={activeEmps} onUpdateEmp={onUpdateEmp} onTerminate={onTerminateEmp} onResetPwd={onResetPwd} departments={departments} onViewProfile={setViewingEmp} />
-        </div>
-        <div id="sv-s-former" className="sv-card">
-          <FormerEmployeesCard formerEmps={formerEmps} submissions={submissions} onReactivate={onReactivateEmp} onDeleteEmp={onDeleteEmp} showToast={showToast} />
-        </div>
-      </div>
+          ))}
+        </aside>
 
-      {/* ── Row 2: Security + Branding ────────────────────────── */}
-      <div className="sv-grid-2 sv-gap-md" style={{ marginBottom: 16 }}>
-        <div id="sv-s-security" className="sv-card">
-          <SecHead icon={<ShieldCheck size={16} />} color="#16A34A" bg="#16A34A18" title="Admin Security" desc="Change the admin account password" />
-          {lockHint()}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-            {[
-              { label: "Current Password", val: curPwd, set: setCurPwd },
-              { label: "New Password", val: newPwd, set: setNewPwd },
-              { label: "Confirm New Password", val: confirmPwd, set: setConfirmPwd },
-            ].map(({ label, val, set }) => (
-              <label key={label} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: "#475569" }}>{label}</span>
-                <input className="sv-input" type="password" value={val} onChange={(e) => set(e.target.value)} disabled={!editMode} />
-              </label>
-            ))}
-          </div>
-          <button className="sv-btn sv-btn--primary" style={{ marginTop: 14 }} onClick={changeAdminPwd} disabled={!editMode}>Update Password</button>
-        </div>
-
-        <div id="sv-s-branding" className="sv-card">
-          <SecHead icon={<ImageIcon size={16} />} color="#EA580C" bg="#EA580C18" title="Company Branding" desc="Logo displayed across the dashboard" />
-          {lockHint()}
-          <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 12 }}>
-            <div style={{ width: 96, height: 96, borderRadius: 14, border: "1.5px dashed #CBD5E1", display: "flex", alignItems: "center", justifyContent: "center", background: "#F8FAFC", overflow: "hidden", flexShrink: 0 }}>
-              {logo
-                ? <img src={logo} alt="Logo" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-                : <span style={{ fontSize: 24, fontWeight: 800, color: "#CBD5E1", letterSpacing: -1 }}>SV</span>}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <label style={{ cursor: editMode ? "pointer" : "not-allowed", opacity: editMode ? 1 : 0.55, display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, background: "#EFF6FF", color: "#2563EB", fontSize: 12.5, fontWeight: 600, border: "1px solid #BFDBFE" }}>
-                <ImageIcon size={13} /> Upload Logo
-                <input type="file" accept="image/*" disabled={!editMode} style={{ display: "none" }} onChange={(e) => e.target.files[0] && onLogoFile(e.target.files[0])} />
-              </label>
-              {logo && <button className="sv-btn sv-btn--sm sv-btn--outline" style={{ color: "#DC2626", borderColor: "#FCA5A5", fontSize: 12 }} onClick={onLogoRemove} disabled={!editMode}>Remove</button>}
-              <p style={{ margin: 0, fontSize: 11, color: "#94A3B8", lineHeight: 1.5 }}>PNG, JPG or SVG<br />Recommended 200×60 px</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Greeting Message ────────────────────────── */}
-      <div className="sv-card" style={{ marginBottom: 16 }}>
-        <SecHead icon={<Megaphone size={16} />} color="#7C3AED" bg="#7C3AED18" title="Employee Greeting Message" desc="Custom message shown on the employee welcome card instead of the default" />
-        {lockHint()}
-        <div style={{ marginTop: 10 }}>
-          <textarea
-            value={greetDraft}
-            onChange={(e) => setGreetDraft(e.target.value)}
-            disabled={!editMode}
-            placeholder="Let's keep up the great work. Please submit your daily report."
-            rows={2}
-            style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1.5px solid #E2E8F0", fontSize: 13.5, fontFamily: "inherit", resize: "vertical", background: editMode ? "#fff" : "#F8FAFC", color: "#1E293B", lineHeight: 1.5 }}
-          />
-          <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
-            <button className="sv-btn sv-btn--sm sv-btn--primary" disabled={!editMode || greetDraft === greetingMessage} onClick={() => { saveGreetingMessage(greetDraft); showToast("Greeting message updated!", "success"); }}>Save</button>
-            {greetDraft && <button className="sv-btn sv-btn--sm sv-btn--outline" disabled={!editMode} onClick={() => { setGreetDraft(""); saveGreetingMessage(""); showToast("Greeting reset to default.", "info"); }} style={{ fontSize: 12 }}>Reset to default</button>}
-            <span style={{ fontSize: 11, color: "#94A3B8", marginLeft: "auto" }}>Leave blank for default message</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Row 3: Targets + Messaging ────────────────────────── */}
-      <div className="sv-grid-2 sv-gap-md" style={{ marginBottom: 16 }}>
-        <div id="sv-s-targets" className="sv-card">
-          <SecHead icon={<Target size={16} />} color="#0EA5E9" bg="#0EA5E918" title="Daily Performance Targets" desc="Daily goals employees are measured against" />
-          {lockHint()}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px", marginTop: 10 }}>
-            {[
-              { key: "emailsSent", label: "Emails Sent" },
-              { key: "newLeads", label: "New Leads" },
-              { key: "callsMade", label: "Calls Made" },
-              { key: "salesGenerated", label: "Sales (₹)" },
-              { key: "followUps", label: "Follow-Ups" },
-              { key: "meetings", label: "Meetings" },
-            ].map(({ key, label }) => (
-              <label key={key} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748B", letterSpacing: ".03em" }}>{label}</span>
-                <input className="sv-input" type="number" min="0" disabled={!editMode}
-                  value={tDraft[key] ?? targets?.[key] ?? ""}
-                  onChange={(e) => setTDraft((d) => ({ ...d, [key]: Number(e.target.value) || 0 }))} />
-              </label>
-            ))}
-          </div>
-          <button className="sv-btn sv-btn--primary" style={{ marginTop: 14 }} disabled={!editMode}
-            onClick={() => { if (setTargets) { setTargets(tDraft); showToast("Targets saved.", "success"); } }}>Save Targets</button>
-        </div>
-
-        <div id="sv-s-messages" className="sv-card">
-          <SecHead icon={<MessageSquare size={16} />} color="#7C3AED" bg="#7C3AED18" title="Message an Employee" desc="Send a direct message to any team member" />
-          <select className="sv-select" value={msgEmpId} onChange={(e) => setMsgEmpId(e.target.value)}>
-            <option value="">Select employee…</option>
-            {activeEmps.map((e) => <option key={e.id} value={e.id}>{empLabel(e)}</option>)}
-          </select>
-          <textarea className="sv-textarea" placeholder="Type your message…" value={msgText} onChange={(e) => setMsgText(e.target.value)} style={{ marginTop: 8, minHeight: 80 }} />
-          <button className="sv-btn sv-btn--primary" style={{ marginTop: 8 }} onClick={sendMessage}>Send Message</button>
-
-          {messages.length > 0 && (
-            <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>Sent ({messages.length})</div>
-              <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5 }}>
-                {messages.map((m) => {
-                  const nm = employees.find((e) => e.id === m.empId)?.name || "Employee";
-                  const raw = m.text || "";
-                  const sv = /\[SVPAY\]([\s\S]*?)\[\/SVPAY\]/.exec(raw);
-                  let label = raw.trim();
-                  if (sv) { let extra = ""; try { const d = JSON.parse(sv[1]); extra = ` — ${d.month} ${d.year} · Net ₹${Number(d.total || 0).toLocaleString("en-IN")}`; } catch (e) { /* ignore */ } label = `Payslip sent${extra}`; }
-                  return (
-                    <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: "#F8FAFC", border: "1px solid #EEF2F7", borderRadius: 8 }}>
-                      <span style={{ minWidth: 0, flex: 1, fontSize: 12, color: "#334155", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}><b style={{ color: "#0F172A", fontWeight: 600 }}>{nm}:</b> {label}</span>
-                      <button className="sv-btn sv-btn--sm sv-btn--danger" style={{ flexShrink: 0, fontSize: 11 }} onClick={() => deleteMessage(m.id)}>Delete</button>
-                    </div>
-                  );
-                })}
+        <div className="sv-settings-panel">
+          {/* ── Team ── */}
+          {activeSection === "team" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<Users size={16} />} title="Employee Management" desc="Add employees and manage their profiles" />
+              <div style={{ marginBottom: 14 }}>
+                <button className="sv-btn sv-btn--primary" onClick={() => setAddEmpOpen(true)} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, padding: "9px 18px" }}>
+                  <UserPlus size={15} /> Add Employee
+                </button>
               </div>
+              <EmployeeListCompact employees={activeEmps} onUpdateEmp={onUpdateEmp} onTerminate={onTerminateEmp} onResetPwd={onResetPwd} departments={departments} onViewProfile={setViewingEmp} />
             </div>
           )}
-          {messages.length === 0 && (
-            <div style={{ marginTop: 14, padding: "16px 0", textAlign: "center", color: "#CBD5E1", fontSize: 12.5 }}>No messages sent yet.</div>
-          )}
-        </div>
-      </div>
 
-      {/* ── Row 4: Domains ───────────────────────────────────── */}
-      <div>
-        <div id="sv-s-domains" className="sv-card">
-          <SecHead icon={<Globe2 size={16} />} color="#2563EB" bg="#2563EB18" title="Domains / Pipeline" desc="Shared domains used in Sales Pipeline and DSR" />
-          {lockHint()}
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <input className="sv-input" placeholder="e.g. AWL, CIO Visionaries" disabled={!editMode} value={newDomain} onChange={(e) => setNewDomain(e.target.value)} onKeyDown={async (e) => { if (e.key === "Enter" && editMode && newDomain.trim()) { const ok = await addDomain(newDomain); if (ok) setNewDomain(""); } }} style={{ flex: 1 }} />
-            <button className="sv-btn sv-btn--primary" disabled={!editMode || !newDomain.trim()} onClick={async () => { const ok = await addDomain(newDomain); if (ok) setNewDomain(""); }} style={{ flexShrink: 0 }}><Plus size={14} /> Add</button>
-          </div>
-          <div style={{ marginTop: 10 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: ".06em" }}>{domains.length} domain{domains.length !== 1 ? "s" : ""} across Pipeline &amp; DSR</span>
-            {domains.length === 0 ? (
-              <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "#CBD5E1" }}>None yet — add your first domain above.</p>
-            ) : (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                {domains.map((d) => (
-                  editDomainId === d.id ? (
-                    <span key={d.id} className="sv-chip" style={{ gap: 4, display: "inline-flex", alignItems: "center" }}>
-                      <input className="sv-input" style={{ height: 26, padding: "2px 6px", fontSize: 12, width: 140 }} value={editDomainVal} autoFocus onChange={(e) => setEditDomainVal(e.target.value)} onKeyDown={async (e) => { if (e.key === "Enter" && editDomainVal.trim()) { await updateDomain(d.id, editDomainVal); setEditDomainId(null); } if (e.key === "Escape") setEditDomainId(null); }} />
-                      <button onClick={async () => { if (editDomainVal.trim()) { await updateDomain(d.id, editDomainVal); setEditDomainId(null); } }} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#16A34A", fontWeight: 700 }}>✓</button>
-                      <button onClick={() => setEditDomainId(null)} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#94A3B8" }}>×</button>
-                    </span>
-                  ) : (
-                    <span key={d.id} className="sv-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      {d.name}
-                      <button disabled={!editMode} title="Edit" onClick={() => { setEditDomainId(d.id); setEditDomainVal(d.name); }} style={{ border: "none", background: "transparent", cursor: editMode ? "pointer" : "not-allowed", color: "#2563EB", padding: 0 }}><Pencil size={11} /></button>
-                      <button disabled={!editMode} title="Delete" onClick={() => { if (window.confirm(`Delete domain "${d.name}"?`)) deleteDomain(d.id); }} style={{ border: "none", background: "transparent", cursor: editMode ? "pointer" : "not-allowed", color: "#94A3B8", padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
-                    </span>
-                  )
+          {/* ── Former Staff ── */}
+          {activeSection === "former" && (
+            <div className="sv-settings-section">
+              <FormerEmployeesCard formerEmps={formerEmps} submissions={submissions} onReactivate={onReactivateEmp} onDeleteEmp={onDeleteEmp} showToast={showToast} />
+            </div>
+          )}
+
+          {/* ── Security ── */}
+          {activeSection === "security" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<ShieldCheck size={16} />} color="#16A34A" bg="#16A34A18" title="Admin Security" desc="Change the admin account password" />
+              {lockHint()}
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, maxWidth: 420 }}>
+                {[
+                  { label: "Current Password", val: curPwd, set: setCurPwd },
+                  { label: "New Password", val: newPwd, set: setNewPwd },
+                  { label: "Confirm New Password", val: confirmPwd, set: setConfirmPwd },
+                ].map(({ label, val, set }) => (
+                  <label key={label} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: "#475569" }}>{label}</span>
+                    <input className="sv-input" type="password" value={val} onChange={(e) => set(e.target.value)} disabled={!editMode} />
+                  </label>
                 ))}
               </div>
-            )}
-          </div>
+              <button className="sv-btn sv-btn--primary" style={{ marginTop: 14 }} onClick={changeAdminPwd} disabled={!editMode}>Update Password</button>
+            </div>
+          )}
+
+          {/* ── Branding ── */}
+          {activeSection === "branding" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<ImageIcon size={16} />} color="#EA580C" bg="#EA580C18" title="Company Branding" desc="Logo displayed across the dashboard" />
+              {lockHint()}
+              <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 12 }}>
+                <div style={{ width: 96, height: 96, borderRadius: 14, border: "1.5px dashed #CBD5E1", display: "flex", alignItems: "center", justifyContent: "center", background: "#F8FAFC", overflow: "hidden", flexShrink: 0 }}>
+                  {logo
+                    ? <img src={logo} alt="Logo" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                    : <span style={{ fontSize: 24, fontWeight: 800, color: "#CBD5E1", letterSpacing: -1 }}>SV</span>}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <label style={{ cursor: editMode ? "pointer" : "not-allowed", opacity: editMode ? 1 : 0.55, display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, background: "#EFF6FF", color: "#2563EB", fontSize: 12.5, fontWeight: 600, border: "1px solid #BFDBFE" }}>
+                    <ImageIcon size={13} /> Upload Logo
+                    <input type="file" accept="image/*" disabled={!editMode} style={{ display: "none" }} onChange={(e) => e.target.files[0] && onLogoFile(e.target.files[0])} />
+                  </label>
+                  {logo && <button className="sv-btn sv-btn--sm sv-btn--outline" style={{ color: "#DC2626", borderColor: "#FCA5A5", fontSize: 12 }} onClick={onLogoRemove} disabled={!editMode}>Remove</button>}
+                  <p style={{ margin: 0, fontSize: 11, color: "#94A3B8", lineHeight: 1.5 }}>PNG, JPG or SVG<br />Recommended 200×60 px</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Greeting ── */}
+          {activeSection === "greeting" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<Megaphone size={16} />} color="#7C3AED" bg="#7C3AED18" title="Employee Greeting Message" desc="Custom message shown on the employee welcome card" />
+              {lockHint()}
+              <div style={{ marginTop: 10, maxWidth: 540 }}>
+                <textarea value={greetDraft} onChange={(e) => setGreetDraft(e.target.value)} disabled={!editMode}
+                  placeholder="Let's keep up the great work. Please submit your daily report."
+                  rows={3}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1.5px solid #E2E8F0", fontSize: 13.5, fontFamily: "inherit", resize: "vertical", background: editMode ? "#fff" : "#F8FAFC", color: "#1E293B", lineHeight: 1.5 }}
+                />
+                <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <button className="sv-btn sv-btn--sm sv-btn--primary" disabled={!editMode || greetDraft === greetingMessage} onClick={() => { saveGreetingMessage(greetDraft); showToast("Greeting message updated!", "success"); }}>Save</button>
+                  {greetDraft && <button className="sv-btn sv-btn--sm sv-btn--outline" disabled={!editMode} onClick={() => { setGreetDraft(""); saveGreetingMessage(""); showToast("Greeting reset to default.", "info"); }} style={{ fontSize: 12 }}>Reset to default</button>}
+                  <span style={{ fontSize: 11, color: "#94A3B8", marginLeft: "auto" }}>Leave blank for default</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Targets ── */}
+          {activeSection === "targets" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<Target size={16} />} color="#0EA5E9" bg="#0EA5E918" title="Daily Performance Targets" desc="Daily goals employees are measured against" />
+              {lockHint()}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px", marginTop: 10, maxWidth: 480 }}>
+                {[
+                  { key: "emailsSent", label: "Emails Sent" },
+                  { key: "newLeads", label: "New Leads" },
+                  { key: "callsMade", label: "Calls Made" },
+                  { key: "salesGenerated", label: "Sales (₹)" },
+                  { key: "followUps", label: "Follow-Ups" },
+                  { key: "meetings", label: "Meetings" },
+                ].map(({ key, label }) => (
+                  <label key={key} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#64748B", letterSpacing: ".03em" }}>{label}</span>
+                    <input className="sv-input" type="number" min="0" disabled={!editMode}
+                      value={tDraft[key] ?? targets?.[key] ?? ""}
+                      onChange={(e) => setTDraft((d) => ({ ...d, [key]: Number(e.target.value) || 0 }))} />
+                  </label>
+                ))}
+              </div>
+              <button className="sv-btn sv-btn--primary" style={{ marginTop: 14 }} disabled={!editMode}
+                onClick={() => { if (setTargets) { setTargets(tDraft); showToast("Targets saved.", "success"); } }}>Save Targets</button>
+            </div>
+          )}
+
+          {/* ── Messages ── */}
+          {activeSection === "messages" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<MessageSquare size={16} />} color="#7C3AED" bg="#7C3AED18" title="Message an Employee" desc="Send a direct message to any team member" />
+              <div style={{ maxWidth: 480 }}>
+                <select className="sv-select" value={msgEmpId} onChange={(e) => setMsgEmpId(e.target.value)}>
+                  <option value="">Select employee…</option>
+                  {activeEmps.map((e) => <option key={e.id} value={e.id}>{empLabel(e)}</option>)}
+                </select>
+                <textarea className="sv-textarea" placeholder="Type your message…" value={msgText} onChange={(e) => setMsgText(e.target.value)} style={{ marginTop: 8, minHeight: 80 }} />
+                <button className="sv-btn sv-btn--primary" style={{ marginTop: 8 }} onClick={sendMessage}>Send Message</button>
+              </div>
+              {messages.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>Sent ({messages.length})</div>
+                  <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5 }}>
+                    {messages.map((m) => {
+                      const nm = employees.find((e) => e.id === m.empId)?.name || "Employee";
+                      const raw = m.text || "";
+                      const sv = /\[SVPAY\]([\s\S]*?)\[\/SVPAY\]/.exec(raw);
+                      let label = raw.trim();
+                      if (sv) { let extra = ""; try { const d = JSON.parse(sv[1]); extra = ` — ${d.month} ${d.year} · Net ₹${Number(d.total || 0).toLocaleString("en-IN")}`; } catch (e) { /* ignore */ } label = `Payslip sent${extra}`; }
+                      return (
+                        <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: "#F8FAFC", border: "1px solid #EEF2F7", borderRadius: 8 }}>
+                          <span style={{ minWidth: 0, flex: 1, fontSize: 12, color: "#334155", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}><b style={{ color: "#0F172A", fontWeight: 600 }}>{nm}:</b> {label}</span>
+                          <button className="sv-btn sv-btn--sm sv-btn--danger" style={{ flexShrink: 0, fontSize: 11 }} onClick={() => deleteMessage(m.id)}>Delete</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {messages.length === 0 && (
+                <div style={{ marginTop: 14, padding: "16px 0", textAlign: "center", color: "#CBD5E1", fontSize: 12.5 }}>No messages sent yet.</div>
+              )}
+            </div>
+          )}
+
+          {/* ── Domains ── */}
+          {activeSection === "domains" && (
+            <div className="sv-settings-section">
+              <SecHead icon={<Globe2 size={16} />} color="#2563EB" bg="#2563EB18" title="Domains / Pipeline" desc="Shared domains used in Sales Pipeline and DSR" />
+              {lockHint()}
+              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <input className="sv-input" placeholder="e.g. AWL, CIO Visionaries" disabled={!editMode} value={newDomain} onChange={(e) => setNewDomain(e.target.value)} onKeyDown={async (e) => { if (e.key === "Enter" && editMode && newDomain.trim()) { const ok = await addDomain(newDomain); if (ok) setNewDomain(""); } }} style={{ flex: 1 }} />
+                <button className="sv-btn sv-btn--primary" disabled={!editMode || !newDomain.trim()} onClick={async () => { const ok = await addDomain(newDomain); if (ok) setNewDomain(""); }} style={{ flexShrink: 0 }}><Plus size={14} /> Add</button>
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: ".06em" }}>{domains.length} domain{domains.length !== 1 ? "s" : ""} across Pipeline &amp; DSR</span>
+                {domains.length === 0 ? (
+                  <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "#CBD5E1" }}>None yet — add your first domain above.</p>
+                ) : (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                    {domains.map((d) => (
+                      editDomainId === d.id ? (
+                        <span key={d.id} className="sv-chip" style={{ gap: 4, display: "inline-flex", alignItems: "center" }}>
+                          <input className="sv-input" style={{ height: 26, padding: "2px 6px", fontSize: 12, width: 140 }} value={editDomainVal} autoFocus onChange={(e) => setEditDomainVal(e.target.value)} onKeyDown={async (e) => { if (e.key === "Enter" && editDomainVal.trim()) { await updateDomain(d.id, editDomainVal); setEditDomainId(null); } if (e.key === "Escape") setEditDomainId(null); }} />
+                          <button onClick={async () => { if (editDomainVal.trim()) { await updateDomain(d.id, editDomainVal); setEditDomainId(null); } }} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#16A34A", fontWeight: 700 }}>✓</button>
+                          <button onClick={() => setEditDomainId(null)} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#94A3B8" }}>×</button>
+                        </span>
+                      ) : (
+                        <span key={d.id} className="sv-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          {d.name}
+                          <button disabled={!editMode} title="Edit" onClick={() => { setEditDomainId(d.id); setEditDomainVal(d.name); }} style={{ border: "none", background: "transparent", cursor: editMode ? "pointer" : "not-allowed", color: "#2563EB", padding: 0 }}><Pencil size={11} /></button>
+                          <button disabled={!editMode} title="Delete" onClick={() => { if (window.confirm(`Delete domain "${d.name}"?`)) deleteDomain(d.id); }} style={{ border: "none", background: "transparent", cursor: editMode ? "pointer" : "not-allowed", color: "#94A3B8", padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
+                        </span>
+                      )
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
 
     {addEmpOpen && (
-      <AddEmployeeModal
-        onClose={() => setAddEmpOpen(false)}
-        onAdded={() => setAddEmpOpen(false)}
-      />
+      <AddEmployeeModal onClose={() => setAddEmpOpen(false)} onAdded={() => setAddEmpOpen(false)} />
     )}
     {viewingEmp && (
-      <EmployeeProfileModal
-        emp={viewingEmp}
-        onClose={() => setViewingEmp(null)}
-        onSave={async (updated) => { await onUpdateEmp(updated); setViewingEmp(updated); showToast("Profile saved.", "success"); }}
-      />
+      <EmployeeProfileModal emp={viewingEmp} onClose={() => setViewingEmp(null)}
+        onSave={async (updated) => { await onUpdateEmp(updated); setViewingEmp(updated); showToast("Profile saved.", "success"); }} />
     )}
     </>
   );

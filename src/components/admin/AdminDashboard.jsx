@@ -336,7 +336,7 @@ export default function AdminDashboard() {
             todayStr={todayStr} editMode={editMode}
           />
         )}
-        {tab === "leaveboard" && <LeaveBoardTab leaves={leaves} setLeaveStatus={setLeaveStatus} editMode={editMode} />}
+        {tab === "leaveboard" && <LeaveBoardTab leaves={leaves} employees={employees} setLeaveStatus={setLeaveStatus} addLeave={addLeave} submissions={submissions} attendanceOverrides={attendanceOverrides} saveAttendanceOverride={saveAttendanceOverride} companyHolidays={companyHolidays} addCompanyHoliday={addCompanyHoliday} deleteCompanyHoliday={deleteCompanyHoliday} departments={departments} showToast={showToast} editMode={editMode} />}
         {tab === "salary" && (
           <SalaryModule employees={employees} salaries={salaries} setSalaries={saveSalaries}
             showToast={showToast} pushNotification={pushNotification}

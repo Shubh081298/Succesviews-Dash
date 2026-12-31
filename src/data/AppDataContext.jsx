@@ -36,6 +36,7 @@ export function AppDataProvider({ children }) {
   const [messages, setMessages]             = useState([]);
   const [leaves, setLeaves]                 = useState([]);
   const [attendanceOverrides, setAttendanceOverrides] = useState([]); // admin manual attendance edits
+  const [companyHolidays, setCompanyHolidays] = useState([]); // company-wide or dept-specific holidays
   const [salaries, setSalaries]             = useState({});
   const [bankDetails, setBankDetails]       = useState({});
   const [expenses, setExpenses]             = useState([]);
@@ -142,6 +143,7 @@ export function AppDataProvider({ children }) {
         loadMessages(),
         loadLeaves(),
         loadAttendanceOverrides(),
+        loadCompanyHolidays(),
         loadSalaries(),
         loadBankDetails(),
         loadExpenses(),
@@ -263,6 +265,37 @@ export function AppDataProvider({ children }) {
       return true;
     } catch (e) { showToast("Could not save attendance.", "error"); return false; }
   }
+
+  async function loadCompanyHolidays() {
+    try {
+      const { data } = await supabase.from("company_holidays").select("*").order("date", { ascending: false });
+      if (data) setCompanyHolidays(data.map((r) => ({
+        id: r.id, date: r.date, name: r.name, department: r.department || "All",
+        createdAt: r.created_at, createdBy: r.created_by || "Admin",
+      })));
+    } catch (e) { /* table may not exist yet */ }
+  }
+
+  async function addCompanyHoliday(date, name, department = "All") {
+    const { data, error } = await supabase
+      .from("company_holidays")
+      .insert({ date, name, department, created_by: "Admin" })
+      .select()
+      .single();
+    if (error) { showToast("Could not add holiday. " + error.message, "error"); return false; }
+    if (data) {
+      setCompanyHolidays((prev) => [{ id: data.id, date: data.date, name: data.name, department: data.department || "All", createdAt: data.created_at, createdBy: data.created_by || "Admin" }, ...prev]);
+      showToast(`Holiday "${name}" added for ${department === "All" ? "all departments" : department}.`, "success");
+    }
+    return true;
+  }
+
+  async function deleteCompanyHoliday(id) {
+    await supabase.from("company_holidays").delete().eq("id", id);
+    setCompanyHolidays((prev) => prev.filter((h) => h.id !== id));
+    showToast("Holiday removed.", "success");
+  }
+
 
   async function loadSalaries() {
     const { data } = await supabase.from("salaries").select("*");
@@ -1805,6 +1838,7 @@ export function AppDataProvider({ children }) {
     messages, saveMessages, addMessage, deleteMessage, dismissMessage,
     leaves, saveLeaves, addLeave, updateLeaveStatus, cancelLeave,
     attendanceOverrides, saveAttendanceOverride,
+    companyHolidays, addCompanyHoliday, deleteCompanyHoliday,
     salaries, saveSalaries, bankDetails, saveBankDetails,
     expenses, addExpense, updateExpense, deleteExpense, captureExpense,
     designProjects, addDesignProject, updateDesignProject, deleteDesignProject,

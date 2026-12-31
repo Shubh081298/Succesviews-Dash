@@ -1281,7 +1281,7 @@ export function DepartmentsTab({ departments, employees, submissions, newDept, s
 /* ───────────────────────────────────────────────────────────────
  * LeaveBoardTab — approve/reject with mandatory remark + history.
  * ──────────────────────────────────────────────────────────────*/
-export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave, editMode = false, submissions = [], attendanceOverrides = [], saveAttendanceOverride, showToast }) {
+export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave, editMode = false, submissions = [], attendanceOverrides = [], saveAttendanceOverride, companyHolidays = [], addCompanyHoliday, deleteCompanyHoliday, departments = [], showToast }) {
   const [remarks, setRemarks] = useState({});
   const [pendingRemark, setPendingRemark] = useState({}); // id -> "Approved"|"Rejected" awaiting confirm
   const [errorId, setErrorId] = useState(null);
@@ -1297,6 +1297,20 @@ export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave
   const [calMonth, setCalMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [attEdit, setAttEdit] = useState(null); // { empId, date, status, remark, prevStatus }
   const [attSaving, setAttSaving] = useState(false);
+  // Company Holiday state
+  const [holidayOpen, setHolidayOpen] = useState(false);
+  const [holidayForm, setHolidayForm] = useState({ date: "", name: "", department: "All" });
+  const [holidayBusy, setHolidayBusy] = useState(false);
+  const [holidayDeptFilter, setHolidayDeptFilter] = useState("All");
+  const handleAddHoliday = async () => {
+    if (!holidayForm.date || !holidayForm.name.trim()) return;
+    setHolidayBusy(true);
+    await addCompanyHoliday?.(holidayForm.date, holidayForm.name.trim(), holidayForm.department);
+    setHolidayBusy(false);
+    setHolidayForm({ date: "", name: "", department: "All" });
+    setHolidayOpen(false);
+  };
+  const filteredHolidays = (companyHolidays || []).filter((h) => holidayDeptFilter === "All" ? true : h.department === "All" || h.department === holidayDeptFilter);
   const overrideMap = Object.fromEntries((attendanceOverrides || []).map((o) => [`${o.empId}|${o.date}`, o]));
   // Self-marked attendance from the DSR (Absent / Half Day) — all departments
   const [attSearch, setAttSearch] = useState("");
@@ -1456,7 +1470,82 @@ export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave
         </div>
       )}
 
-      <div className="sv-leave-stats">
+      {/* ── Company Holidays Section ── */}
+      <div className="sv-card" style={{ marginBottom: 16, padding: 16, borderRadius: 14, border: "1px solid #EEF2F7" }}>
+        <div className="sv-flex sv-items-center sv-justify-between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
+          <div className="sv-flex sv-items-center sv-gap-2">
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: 10, background: "rgba(109,40,217,.12)", color: "#6D28D9" }}><Palmtree size={16} /></span>
+            <div>
+              <p className="sv-text-navy sv-font-800" style={{ margin: 0, fontSize: 15 }}>Company Holidays</p>
+              <p className="sv-text-muted" style={{ margin: 0, fontSize: 11.5 }}>Applies automatically to all employees</p>
+            </div>
+          </div>
+          <div className="sv-flex sv-items-center" style={{ gap: 8 }}>
+            <select className="sv-select" style={{ fontSize: 12, padding: "5px 10px", minWidth: 120 }} value={holidayDeptFilter} onChange={(e) => setHolidayDeptFilter(e.target.value)}>
+              <option value="All">All Departments</option>
+              {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <button className="sv-btn sv-btn--primary sv-btn--sm" onClick={() => setHolidayOpen(true)} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
+              <Palmtree size={13} /> Add Holiday
+            </button>
+          </div>
+        </div>
+        {filteredHolidays.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "16px 0", color: "#94A3B8", fontSize: 13 }}>No holidays added{holidayDeptFilter !== "All" ? ` for ${holidayDeptFilter}` : ""}.</div>
+        ) : (
+          <div style={{ display: "grid", gap: 6 }}>
+            {filteredHolidays.sort((a, b) => a.date.localeCompare(b.date)).map((h) => (
+              <div key={h.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: 10, background: "#F5F3FF", border: "1px solid #EDE9FE", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <span style={{ fontWeight: 800, color: "#6D28D9", fontSize: 13, whiteSpace: "nowrap" }}>{new Date(h.date + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>
+                  <span style={{ fontWeight: 600, color: "#1E293B", fontSize: 13 }}>{h.name}</span>
+                  {h.department !== "All" && <span style={{ fontSize: 10.5, padding: "2px 7px", borderRadius: 20, background: "#E0E7FF", color: "#4338CA", fontWeight: 700 }}>{h.department}</span>}
+                  {h.department === "All" && <span style={{ fontSize: 10.5, padding: "2px 7px", borderRadius: 20, background: "#DCFCE7", color: "#15803D", fontWeight: 700 }}>All</span>}
+                </div>
+                <button onClick={() => { if (window.confirm(`Remove holiday "${h.name}" on ${h.date}?`)) deleteCompanyHoliday?.(h.id); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#EF4444", fontSize: 16, padding: "2px 6px", borderRadius: 6, lineHeight: 1 }} title="Remove holiday">×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add Holiday Modal */}
+      {holidayOpen && (
+        <div className="sv-modal-overlay" onClick={() => setHolidayOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10002, padding: 16 }}>
+          <div className="sv-modal" style={{ maxWidth: 400, width: "100%", background: "#fff", borderRadius: 16, overflow: "hidden" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 20px", borderBottom: "1px solid #F1F5F9" }}>
+              <div>
+                <div style={{ fontWeight: 800, color: "#162B55", fontSize: 16 }}>Add Company Holiday</div>
+                <div style={{ fontSize: 12, color: "#94A3B8" }}>Will apply to selected department(s)</div>
+              </div>
+              <button onClick={() => setHolidayOpen(false)} style={{ border: "none", background: "transparent", fontSize: 22, cursor: "pointer", color: "#64748B", lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ padding: "16px 20px", display: "grid", gap: 12 }}>
+              <label style={{ display: "grid", gap: 5, fontSize: 13, fontWeight: 600, color: "#475569" }}>
+                Holiday Name
+                <input type="text" className="sv-input" placeholder="e.g. Republic Day, Diwali…" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} />
+              </label>
+              <label style={{ display: "grid", gap: 5, fontSize: 13, fontWeight: 600, color: "#475569" }}>
+                Date
+                <input type="date" className="sv-input" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} />
+              </label>
+              <label style={{ display: "grid", gap: 5, fontSize: 13, fontWeight: 600, color: "#475569" }}>
+                Department
+                <select className="sv-select" value={holidayForm.department} onChange={(e) => setHolidayForm({ ...holidayForm, department: e.target.value })}>
+                  <option value="All">All Departments</option>
+                  {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
+                <button className="sv-btn sv-btn--outline sv-btn--sm" onClick={() => setHolidayOpen(false)}>Cancel</button>
+                <button className="sv-btn sv-btn--primary sv-btn--sm" onClick={handleAddHoliday} disabled={holidayBusy || !holidayForm.date || !holidayForm.name.trim()}>{holidayBusy ? "Adding…" : "Add Holiday"}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+            <div className="sv-leave-stats">
         <StatCard icon={<Clock size={18} />} label="Pending" value={pending.length} color="#F59E0B" />
         <StatCard icon={<Check size={18} />} label="Approved" value={approvedCount} color="#22C55E" />
         <StatCard icon={<XCircle size={18} />} label="Rejected" value={rejectedCount} color="#EF4444" />
@@ -1494,6 +1583,10 @@ export function LeaveBoardTab({ leaves, employees = [], setLeaveStatus, addLeave
           const key = keyOf(day); const dow = dowOf(day);
           const ov = overrideMap[`${empId}|${key}`];
           if (ov) return ovKey(ov.status); // admin override wins over everything
+          // Check company holidays (All or matching department)
+          const empDept = empById[empId]?.department || "";
+          const isCompanyHoliday = (companyHolidays || []).some((h) => h.date === key && (h.department === "All" || h.department === empDept));
+          if (isCompanyHoliday) return "holiday";
           if (leavesByEmp[empId] && leavesByEmp[empId].has(key)) return "leave";
           const s = subMap[`${empId}|${key}`];
           if (s) { if (s.attendance === "Absent") return "absent"; if (s.attendance === "Half Day") return "half"; return "present"; }

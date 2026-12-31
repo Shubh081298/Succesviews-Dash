@@ -65,6 +65,7 @@ export default function EmployeeDashboard({
   onUpdatePhoto, employees = [], logo = "", onSaveAssignedIds,
   bankDetails = {}, onSaveBank, domains = [],
   onUpdateProfile, allLeaves = [], attendanceOverrides = [],
+  companyHolidays = [],
   greetingMessage = "",
 }) {
   const today = getTodayStr();
@@ -655,7 +656,7 @@ export default function EmployeeDashboard({
       )}
 
       {empTab === "attendance" && (
-        <EmployeeAttendanceCalendar emp={emp} submissions={submissions} allLeaves={allLeaves} attendanceOverrides={attendanceOverrides} dark={dark} />
+        <EmployeeAttendanceCalendar emp={emp} submissions={submissions} allLeaves={allLeaves} attendanceOverrides={attendanceOverrides} companyHolidays={companyHolidays} dark={dark} />
       )}
 
       {empTab === "settings" && (
@@ -1083,7 +1084,7 @@ function RepeatSection({ label, fieldKey, factory, columns, gridCols, dsrForm, l
   );
 }
 
-function EmployeeAttendanceCalendar({ emp, submissions = [], allLeaves = [], attendanceOverrides = [], dark }) {
+function EmployeeAttendanceCalendar({ emp, submissions = [], allLeaves = [], attendanceOverrides = [], companyHolidays = [], dark }) {
   const [calMonth, setCalMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const y = calMonth.getFullYear(), mo = calMonth.getMonth();
   const monthLbl = calMonth.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
@@ -1118,6 +1119,10 @@ function EmployeeAttendanceCalendar({ emp, submissions = [], allLeaves = [], att
     const key = keyOf(day); const dow = dowOf(day);
     const ov = overrideMap[`${emp.id}|${key}`];
     if (ov) return ovKey(ov.status);
+    // Check company holidays
+    const empDept = emp.department || "";
+    const isCompanyHoliday = (companyHolidays || []).some((h) => h.date === key && (h.department === "All" || h.department === empDept));
+    if (isCompanyHoliday) return "holiday";
     if (leaveDates.has(key)) return "leave";
     const s = subMap[key];
     if (s) { if (s.attendance === "Absent") return "absent"; if (s.attendance === "Half Day") return "half"; return "present"; }

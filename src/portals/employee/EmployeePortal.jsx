@@ -21,6 +21,7 @@ export default function EmployeePortal() {
     submissions, saveSubs, upsertSubmission,
     bankDetails, saveBankDetails,
     leaves, saveLeaves, addLeave, cancelLeave, attendanceOverrides,
+    companyHolidays,
     customFields,
     announcements, saveAnnouncements,
     messages, saveMessages, dismissMessage,
@@ -544,6 +545,7 @@ export default function EmployeePortal() {
           leaves={leaves.filter((l) => l.empId === emp.id)}
           allLeaves={leaves}
           attendanceOverrides={attendanceOverrides}
+          companyHolidays={companyHolidays}
           leaveForm={leaveForm} setLeaveForm={setLeaveForm} onApplyLeave={onApplyLeave} onCancelLeave={onCancelLeave}
           onUpdatePhoto={updateMyPhoto}
           onSaveAssignedIds={saveMyAssignedIds}

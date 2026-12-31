@@ -33,6 +33,9 @@ export default function AdminDashboard() {
     adminPwd, setAdminPwd,
     theme, toggleTheme,
     showToast, pushNotification,
+    attendanceOverrides, saveAttendanceOverride,
+    addLeave,
+    companyHolidays, addCompanyHoliday, deleteCompanyHoliday,
   } = useAppData();
   const { setAdminLoggedIn } = useAdminAuth();
   const navigate = useNavigate();
